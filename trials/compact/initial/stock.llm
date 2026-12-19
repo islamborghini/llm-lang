@@ -1,0 +1,13 @@
+quantities: dict[str, int] = {}
+for line in lines(read()):
+    if line == "":
+        continue
+    fields = split(line, ",")
+    product = fields[0]
+    quantities[product] = get(quantities, product, 0) + int(fields[1])
+
+negative = 0
+for product in keys(quantities):
+    if quantities[product] < 0:
+        negative += 1
+print(negative)

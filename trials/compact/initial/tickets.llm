@@ -1,0 +1,14 @@
+states: dict[str, int] = {}
+open_count = 0
+for line in lines(read()):
+    if line == "":
+        continue
+    fields = split(line, ",")
+    ticket = fields[0]
+    state = 0
+    if fields[1] == "open":
+        state = 1
+    open_count += state - get(states, ticket, 0)
+    states[ticket] = state
+
+print(open_count)
