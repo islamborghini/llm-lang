@@ -35,3 +35,47 @@ The tokenizer counts the exact UTF-8 workload files using `o200k_base`. These co
 ## Timing
 
 The harness runs one warmup and nine timed runs per language and case by default, rotating the language order between rounds. Runtime is elapsed wall-clock time for a fresh child process with piped stdin and stdout. It includes launch, input reading, parsing, computation, and output. The empty cases show the fixed costs for these particular programs. Timings depend on the host, interpreter, and compiler versions. Within one run, each program is built before its runtime samples. The default three build samples measure the whole build command, including compiler startup. Python runs directly and has no separate build sample.
+
+## Recorded results
+
+The final run verified all 18 cases for all three implementations on an Apple M1 Pro with macOS 15.7.4, CPython 3.14.3 for the Python workloads, and Rust 1.96.0. The preliminary run used the same workload sources and inputs on the first working compiler, with three runtime samples per case and one build sample per native implementation. Both files retain sample order, warmups, and the exact revisions. [Final raw samples](results/final.json), [preliminary raw samples](results/preliminary.json).
+
+### Runtime
+
+Final median wall time in milliseconds.
+
+| Workload | Input | LLM | CPython | Rust |
+|---|---|---:|---:|---:|
+| HTTP logs | small | 3.64 | 20.83 | 4.06 |
+| HTTP logs | large | 105.84 | 222.86 | 91.93 |
+| CSV revenue | small | 3.14 | 20.70 | 3.56 |
+| CSV revenue | large | 72.95 | 231.00 | 63.46 |
+| Word frequency | small | 3.37 | 20.37 | 3.71 |
+| Word frequency | large | 153.62 | 216.53 | 119.77 |
+| Sensor windows | small | 2.65 | 20.02 | 2.98 |
+| Sensor windows | large | 12.98 | 152.48 | 12.12 |
+
+On the large inputs, LLM was 1.41–11.75× as fast as CPython and took 1.07–1.28× the wall time of handwritten Rust. The first working LLM compiler took 1.85–2.80× the final LLM wall time on those same inputs. The small-input medians are close to their empty-input medians, so their ratios mainly reflect process startup and other fixed costs.
+
+### Build time
+
+Final median wall time in milliseconds over three builds per source file.
+
+| Workload | LLM | Rust |
+|---|---:|---:|
+| HTTP logs | 270.33 | 174.10 |
+| CSV revenue | 273.15 | 170.03 |
+| Word frequency | 309.84 | 217.65 |
+| Sensor windows | 243.81 | 168.84 |
+
+### Source tokens
+
+Counts use the exact workload files and `o200k_base` from `tiktoken` 0.12.0.
+
+| Workload | LLM | Python | Rust |
+|---|---:|---:|---:|
+| HTTP logs | 96 | 80 | 160 |
+| CSV revenue | 115 | 113 | 211 |
+| Word frequency | 124 | 80 | 201 |
+| Sensor windows | 164 | 140 | 213 |
+| **Total** | **499** | **413** | **785** |
