@@ -6,7 +6,7 @@ Each language had the same three input/output tasks and the same follow-up chang
 2. Keep that agent's context, give it [stage2.md](stage2.md), and archive the edited sources alongside the originals.
 3. Grade all archived sources with the shared [fixtures](fixtures.json).
 
-The archive uses `trials/{python,rust,llm}/{initial,edited}/{stock,tickets,outage}.{py,rs,llm}` with the extension for each language. The [raw results](results.json) come from a clean temporary clone at `83ea6ea8ff1309939f3d54e41678053333c0dd2d`, using Python with `tiktoken==0.12.0` and Rust available. From that checkout's root, the grading command was:
+The archive uses `trials/{python,rust,llm}/{initial,edited}/{stock,tickets,outage}.{py,rs,llm}` with the extension for each language. The [raw results](results.json) come from a clean temporary clone at `83ea6ea8ff1309939f3d54e41678053333c0dd2d`, using Python with `tiktoken==0.12.0` and Rust available. The grading command ran from that checkout's root.
 
 ```sh
 python trials/check.py > results.json

@@ -1,10 +1,21 @@
 # llm-lang
 
-llm-lang is an experimental language for testing how coding agents write and edit small programs with a restricted syntax and static types. Programs use Python-style indentation and the `.llm` extension. The compiler parses source with Python's `ast` module, checks types, and emits Rust 2021 for native compilation.
+llm-lang is an experimental language for coding agents writing and editing small programs. It aims for compact source, a small set of language rules, and short feedback loops from source-located diagnostics and function outlines. Programs use Python-style indentation and the `.llm` extension. The compiler parses source with Python's `ast` module, checks types, and emits Rust 2021 for native compilation.
 
 ## Try it
 
-Use Python 3.10 or later and a Rust toolchain with `rustc` on your `PATH`. No Python packages or Cargo project are required to use the compiler.
+Use Python 3.10 or later. For `run` and `build`, install a Rust toolchain with `rustc` on your `PATH` or at `~/.cargo/bin/rustc`. The compiler uses the Python and Rust standard libraries.
+
+```python
+def count_at_least(values: list[int], minimum: int) -> int:
+    count = 0
+    for value in values:
+        if value >= minimum:
+            count += 1
+    return count
+
+print(count_at_least([7, 12, 19], 10))
+```
 
 ```sh
 ./llm check examples/primes.llm
@@ -24,14 +35,30 @@ warn 2
 | Command | Behavior |
 | --- | --- |
 | `./llm check FILE` | Check source and report diagnostics. Add `--json` for machine-readable diagnostics. |
+| `./llm outline FILE` | Print compact JSON with function signatures and source line ranges. See [outline format](docs/outline.md). |
 | `./llm run FILE` | Compile and execute a temporary binary with the current stdin and stdout. |
 | `./llm build FILE -o PATH` | Write a native executable to `PATH`. |
 | `./llm emit FILE` | Print the generated Rust source. |
 
-## Language and experiments
+## Language
 
-The language covers typed functions, control flow, scalar values, homogeneous lists, and string-to-integer dictionaries. Its built-ins cover standard input, string processing, and printing. Python imports, classes, comprehensions, and Python library calls are outside the language. See the [quick reference](docs/guide.md) for syntax and built-ins.
+The language has typed functions, control flow, scalar values, homogeneous lists, and string-to-integer dictionaries. Variables keep their first assigned type. Updates such as `+=` are supported. The `int` type is signed 64-bit, and arithmetic wraps on overflow. Integer `//` rounds toward negative infinity, `%` uses the divisor's sign for a nonzero remainder, and division by zero fails at runtime. Built-ins cover stdin, string processing, and printing. Python imports, classes, comprehensions, and Python library calls are outside the language. See the [language guide](docs/guide.md) and the [compact agent reference](docs/agent.md).
 
-The [benchmarks](benchmarks/) compare matched programs. The [authoring trial](trials/) uses matched prompts for initial implementations and follow-up edits.
+## Evaluation
 
-Run the CLI integration tests with `python3 -m unittest discover -s integration`.
+In one blind trial, an agent per language wrote and revised three stdin/stdout programs. Every language passed all 30 cases across both stages.
+
+| Language | Initial source tokens | Edited source tokens | Added + removed tokens |
+| --- | ---: | ---: | ---: |
+| Python | 176 | 308 | 156 |
+| Rust | 358 | 513 | 175 |
+| llm-lang | 229 | 395 | 216 |
+
+The llm-lang agent received the 795-token language guide separately. The 280-token agent reference was written after the trial. These counts measure source and edits under `o200k_base` for one submission per language. Model API usage also includes prompts, reasoning, and output. See the [trial method and raw results](trials/README.md) and the [benchmark summary](benchmarks/README.md).
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests
+python3 -m unittest discover -s integration
+```
