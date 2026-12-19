@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Grade archived trial submissions and report individual outcomes as JSON."""
 
+import argparse
 import difflib
 import json
 import os
@@ -114,22 +115,27 @@ def token_edit(initial, edited):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compact", action="store_true", help="grade the compact-reference follow-up")
+    compact = parser.parse_args().compact
     cargo_bin = str(Path.home() / ".cargo" / "bin")
     os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), cargo_bin])
     fixtures = json.loads((TRIALS / "fixtures.json").read_text(encoding="utf-8"))
     encoding, tokenization_error = tokenizer()
-    guide, _ = measure(ROOT / "docs" / "guide.md", encoding)
+    guide, _ = measure(ROOT / "docs" / ("agent.md" if compact else "guide.md"), encoding)
     report = {"encoding": encoding.name if encoding else None, "guide": guide, "submissions": []}
     if tokenization_error:
         report["tokenization_error"] = tokenization_error
 
     with tempfile.TemporaryDirectory(prefix="llm-trials-") as directory:
-        for language, extension in EXTENSIONS.items():
+        extensions = {"llm": "llm"} if compact else EXTENSIONS
+        for language, extension in extensions.items():
+            archive = TRIALS / ("compact" if compact else language)
             for task in fixtures["initial"]:
                 submission = {"language": language, "task": task}
                 tokenized = {}
                 for stage, task_cases in fixtures.items():
-                    source = TRIALS / language / stage / f"{task}.{extension}"
+                    source = archive / stage / f"{task}.{extension}"
                     executable = Path(directory) / f"{language}-{stage}-{task}"
                     stats, tokenized[stage] = measure(source, encoding)
                     submission[stage] = {
