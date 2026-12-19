@@ -1,0 +1,16 @@
+quantities: dict[str, int] = {}
+ever_negative: dict[str, int] = {}
+for line in lines(read()):
+    fields = split(line, ",")
+    product = fields[0]
+    quantity = get(quantities, product, 0) + int(fields[1])
+    quantities[product] = quantity
+    if quantity < 0:
+        ever_negative[product] = 1
+
+negative = 0
+for product in keys(quantities):
+    if quantities[product] < 0:
+        negative = negative + 1
+print(negative)
+print(len(ever_negative))

@@ -1,0 +1,21 @@
+states: dict[str, int] = {}
+open_state = 1
+closed_after_open = 2
+reopens = 0
+for line in lines(read()):
+    fields = split(line, ",")
+    ticket = fields[0]
+    previous = get(states, ticket, 0)
+    if fields[1] == "open":
+        if previous == closed_after_open:
+            reopens = reopens + 1
+        states[ticket] = open_state
+    elif previous == open_state:
+        states[ticket] = closed_after_open
+
+open_count = 0
+for ticket in keys(states):
+    if states[ticket] == open_state:
+        open_count = open_count + 1
+print(open_count)
+print(reopens)
