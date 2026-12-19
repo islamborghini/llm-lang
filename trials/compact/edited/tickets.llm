@@ -1,0 +1,24 @@
+never_opened = 0
+opened = 1
+closed = 2
+states: dict[str, int] = {}
+open_count = 0
+reopens = 0
+for line in lines(read()):
+    if line == "":
+        continue
+    fields = split(line, ",")
+    ticket = fields[0]
+    state = get(states, ticket, never_opened)
+    if fields[1] == "open":
+        if state == closed:
+            reopens += 1
+        if state != opened:
+            open_count += 1
+            states[ticket] = opened
+    elif state == opened:
+        open_count = open_count - 1
+        states[ticket] = closed
+
+print(open_count)
+print(reopens)

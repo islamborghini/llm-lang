@@ -1,0 +1,20 @@
+quantities: dict[str, int] = {}
+ever_negative: dict[str, int] = {}
+for line in lines(read()):
+    if line == "":
+        continue
+    fields = split(line, ",")
+    product = fields[0]
+    quantity = get(quantities, product, 0) + int(fields[1])
+    quantities[product] = quantity
+    if quantity < 0:
+        ever_negative[product] = 1
+
+negative = 0
+ever_negative_count = 0
+for product in keys(quantities):
+    if quantities[product] < 0:
+        negative += 1
+    ever_negative_count += get(ever_negative, product, 0)
+print(negative)
+print(ever_negative_count)

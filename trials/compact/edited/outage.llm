@@ -1,0 +1,18 @@
+line_number = 0
+current = 0
+current_start = 0
+longest = 0
+longest_start = 0
+for line in lines(read()):
+    line_number += 1
+    if line == "DOWN":
+        if current == 0:
+            current_start = line_number
+        current += 1
+        if current > longest:
+            longest = current
+            longest_start = current_start
+    elif line == "UP":
+        current = 0
+print(longest)
+print(longest_start)
