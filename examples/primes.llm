@@ -1,0 +1,14 @@
+def is_prime(value: int) -> bool:
+    if value < 2:
+        return False
+    divisor = 2
+    while divisor * divisor <= value:
+        if value % divisor == 0:
+            return False
+        divisor = divisor + 1
+    return True
+
+
+for value in range(2, 20):
+    if is_prime(value):
+        print(value)
