@@ -19,3 +19,13 @@ python trials/check.py > results.json
 | llm-lang | 229 | 395 | 216 (191 + 25) | 30/30 |
 
 The checker runs each case in a fresh process, compares stdout exactly, and records the input, expected output, process result, and status. Source counts use complete UTF-8 files and the `o200k_base` encoding. Edit counts come from Python's `SequenceMatcher` over each pair of complete token sequences, with its automatic junk heuristic disabled. These figures describe the files and edits in one trial with three tasks and one submission per language. Model API usage also includes prompts, reasoning, and output.
+
+## Compact-reference follow-up
+
+The follow-up graded llm-lang alone. One fresh session with GPT-6.2 Sol and medium reasoning effort used the same two stages, with one blind generation per stage. It received the [280-token agent reference](../docs/agent.md) in place of the 795-token guide. All 30 fixture cases passed. The initial sources totaled 240 tokens, the edited sources totaled 419 tokens, and the edits added 201 tokens and removed 22 for a total of 223. The follow-up has one session, so differences from the original result may reflect variation between sessions.
+
+The submissions were archived at `1014a76` and graded from a clean clone at `9ca335b` with the same fixtures and tokenizer. [Follow-up raw results](compact/results.json).
+
+```sh
+python trials/check.py --compact > compact-results.json
+```
