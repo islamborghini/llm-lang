@@ -1,0 +1,10 @@
+longest = 0
+current = 0
+for reading in lines(read()):
+    if reading == "DOWN":
+        current = current + 1
+        if current > longest:
+            longest = current
+    else:
+        current = 0
+print(longest)
