@@ -151,7 +151,7 @@ class Compiler:
                     return DICT
         self.error(node, 'use int, float, bool, str, list[T], or dict[str, int] as a type')
 
-    def compile(self):
+    def parse(self):
         try:
             module = ast.parse(self.source)
         except SyntaxError as error:
@@ -178,7 +178,10 @@ class Compiler:
             unit = isinstance(node.returns, ast.Constant) and node.returns.value is None
             result = UNIT if node.returns is None or unit else self.annotation(node.returns)
             self.functions[node.name] = node, params, result
+        return main
 
+    def compile(self):
+        main = self.parse()
         functions = [Body(self, result, params).compile(rust_name('f', name), node.body, node)
                      for name, (node, params, result) in self.functions.items()]
         functions.append(Body(self, None, {}).compile('main', main))
@@ -597,3 +600,13 @@ class Body:
 
 def compile_source(source):
     return PRELUDE + '\n' + Compiler(source).compile()
+
+
+def outline_source(source):
+    compiler = Compiler(source)
+    compiler.parse()
+    return {'functions': [
+        dict(name=name, parameters=[dict(name=key, type=str(kind)) for key, kind in params.items()],
+             return_type=str(result), start_line=node.lineno, end_line=node.end_lineno)
+        for name, (node, params, result) in compiler.functions.items()
+    ]}

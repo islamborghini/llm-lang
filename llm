@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from llm_compiler import SourceError, compile_source
+from llm_compiler import SourceError, compile_source, outline_source
 
 
 RUNTIME = Path(__file__).resolve().with_name('runtime.rs')
@@ -46,7 +46,8 @@ def main():
     parser = argparse.ArgumentParser(description='Check and compile .llm programs.')
     commands = parser.add_subparsers(dest='command', required=True)
     for command, help_text in [('check', 'check source without Rust'), ('build', 'compile a native binary'),
-                               ('run', 'compile and run with inherited input'), ('emit', 'write Rust source')]:
+                               ('run', 'compile and run with inherited input'), ('emit', 'write Rust source'),
+                               ('outline', 'list function signatures and line ranges as JSON')]:
         subparser = commands.add_parser(command, help=help_text)
         subparser.add_argument('file', type=Path)
         if command == 'check':
@@ -55,7 +56,11 @@ def main():
             subparser.add_argument('-o', metavar='PATH', type=Path, required=True, help='native binary output path')
     args = parser.parse_args()
     try:
-        source = compile_source(args.file.read_text(encoding='utf-8'))
+        text = args.file.read_text(encoding='utf-8')
+        if args.command == 'outline':
+            print(json.dumps(outline_source(text), separators=(',', ':')))
+            return 0
+        source = compile_source(text)
         if args.command == 'check':
             if args.json:
                 print(json.dumps(dict(ok=True, diagnostics=[])))

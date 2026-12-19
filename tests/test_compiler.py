@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import textwrap
@@ -115,6 +116,17 @@ class CompilerTests(unittest.TestCase):
         ''')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '1\nb\nl\n3\n7\n')
+
+    def test_cli_outline_can_locate_bodies_with_type_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'program.llm'
+            path.write_text('def total(xs: list[int]) -> int:\n    return "wrong"\n\nprint(1)\n', encoding='utf-8')
+            result = subprocess.run([CLI, 'outline', path], text=True, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {'functions': [dict(
+            name='total', parameters=[dict(name='xs', type='list[int]')],
+            return_type='int', start_line=1, end_line=2,
+        )]})
 
 
 if __name__ == '__main__':
