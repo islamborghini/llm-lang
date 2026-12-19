@@ -1,0 +1,52 @@
+fn ll_read() -> String {
+    use std::io::Read;
+
+    let mut input = String::new();
+    std::io::stdin()
+        .lock()
+        .read_to_string(&mut input)
+        .expect("could not read UTF-8 from stdin");
+    input
+}
+
+fn ll_lines(value: &str) -> Vec<String> {
+    value.lines().map(str::to_owned).collect()
+}
+
+fn ll_split(value: &str, separator: &str) -> Vec<String> {
+    assert!(!separator.is_empty(), "split separator cannot be empty");
+    value.split(separator).map(str::to_owned).collect()
+}
+
+fn ll_strip(value: &str) -> String {
+    value.trim().to_owned()
+}
+
+fn ll_lower(value: &str) -> String {
+    value.to_lowercase()
+}
+
+fn ll_starts(value: &str, prefix: &str) -> bool {
+    value.starts_with(prefix)
+}
+
+fn ll_contains(value: &str, part: &str) -> bool {
+    value.contains(part)
+}
+
+fn ll_int(value: &str) -> i64 {
+    value
+        .trim()
+        .parse()
+        .expect("expected a signed 64-bit integer")
+}
+
+fn ll_get(values: &std::collections::HashMap<String, i64>, key: &str, default: i64) -> i64 {
+    values.get(key).copied().unwrap_or(default)
+}
+
+fn ll_keys(values: &std::collections::HashMap<String, i64>) -> Vec<String> {
+    let mut keys: Vec<_> = values.keys().cloned().collect();
+    keys.sort_unstable();
+    keys
+}
