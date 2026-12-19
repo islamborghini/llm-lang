@@ -1,0 +1,48 @@
+{
+  "initial": {
+    "stock": [
+      {"name": "empty", "stdin": "", "stdout": "0\n"},
+      {"name": "final balancing", "stdin": "b,3\na,-4\na,4\nb,-4\nc,-2\n", "stdout": "2\n"},
+      {"name": "repeated decreases", "stdin": "a,-1\na,-2\na,-3", "stdout": "1\n"},
+      {"name": "wide quantities", "stdin": "a,5000000000\na,-4000000000\nb,-6000000000\n", "stdout": "1\n"},
+      {"name": "signed and zero changes", "stdin": "a,+4\na,-4\nb,0\n", "stdout": "0\n"}
+    ],
+    "tickets": [
+      {"name": "empty", "stdin": "", "stdout": "0\n"},
+      {"name": "duplicate events", "stdin": "a,open\na,open\nx,close\na,close\na,close\n", "stdout": "0\n"},
+      {"name": "interleaved events", "stdin": "a,open\nb,open\na,close\nc,open\nb,close\nb,open", "stdout": "2\n"},
+      {"name": "literal ticket IDs", "stdin": "01,open\n1,open\n001,close\n", "stdout": "2\n"},
+      {"name": "multiple open tickets", "stdin": "a,open\nb,open\nc,open\n", "stdout": "3\n"}
+    ],
+    "outage": [
+      {"name": "empty", "stdin": "", "stdout": "0\n"},
+      {"name": "no outage", "stdin": "UP\nUP\n", "stdout": "0\n"},
+      {"name": "first is longest", "stdin": "DOWN\nDOWN\nDOWN\nUP\nDOWN\n", "stdout": "3\n"},
+      {"name": "last is longest", "stdin": "DOWN\nUP\nUP\nDOWN\nDOWN", "stdout": "2\n"},
+      {"name": "single reading", "stdin": "DOWN\n", "stdout": "1\n"}
+    ]
+  },
+  "edited": {
+    "stock": [
+      {"name": "empty", "stdin": "", "stdout": "0\n0\n"},
+      {"name": "recoveries and remaining shortages", "stdin": "a,-2\nb,4\na,2\nb,-5\nc,-2\nc,3\na,1", "stdout": "1\n3\n"},
+      {"name": "repeated shortage", "stdin": "a,-1\na,1\na,-1\na,1\n", "stdout": "0\n1\n"},
+      {"name": "shortage on last update", "stdin": "a,5\na,-5\nb,0\nb,-1\n", "stdout": "1\n1\n"},
+      {"name": "no shortages", "stdin": "a,0\nb,+4\nb,-4\n", "stdout": "0\n0\n"}
+    ],
+    "tickets": [
+      {"name": "empty", "stdin": "", "stdout": "0\n0\n"},
+      {"name": "repeated reopening", "stdin": "a,open\na,close\na,open\na,close\na,open", "stdout": "1\n2\n"},
+      {"name": "close before first open", "stdin": "a,close\nb,open\nb,close\na,open\nb,open\na,close\nb,open\n", "stdout": "1\n1\n"},
+      {"name": "reopened then closed", "stdin": "a,open\na,close\na,close\na,open\na,close\n", "stdout": "0\n1\n"},
+      {"name": "per-ticket history", "stdin": "a,open\na,close\nb,open\na,open\nb,close\nb,open\n", "stdout": "2\n2\n"}
+    ],
+    "outage": [
+      {"name": "empty", "stdin": "", "stdout": "0\n0\n"},
+      {"name": "maintenance without outage", "stdin": "MAINT\nUP\nMAINT\n", "stdout": "0\n0\n"},
+      {"name": "maintenance between failures", "stdin": "MAINT\nDOWN\nMAINT\nMAINT\nDOWN\nUP\nDOWN\n", "stdout": "2\n2\n"},
+      {"name": "tie picks earlier start", "stdin": "UP\nDOWN\nMAINT\nDOWN\nUP\nDOWN\nDOWN\nMAINT\n", "stdout": "2\n2\n"},
+      {"name": "ends at EOF", "stdin": "DOWN\nUP\nMAINT\nDOWN\nMAINT\nDOWN", "stdout": "2\n4\n"}
+    ]
+  }
+}
