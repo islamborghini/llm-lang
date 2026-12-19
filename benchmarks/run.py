@@ -18,6 +18,7 @@ from datasets import SEED, datasets
 ROOT = Path(__file__).resolve().parent.parent
 WORKLOADS = ROOT / "benchmarks" / "workloads"
 RUST_FLAGS = ("--edition=2021", "-O")
+PYTHON_VERSION = "import platform; print(platform.python_implementation(), platform.python_version())"
 
 
 def capture(*command):
@@ -26,8 +27,12 @@ def capture(*command):
 
 def measure(command, data=None):
     started = perf_counter_ns()
-    completed = subprocess.run(command, input=data, capture_output=True, cwd=ROOT, check=True, timeout=60)
-    return perf_counter_ns() - started, completed.stdout
+    completed = subprocess.run(command, input=data, capture_output=True, cwd=ROOT, timeout=60)
+    elapsed = perf_counter_ns() - started
+    if completed.returncode:
+        diagnostic = completed.stderr.decode(errors="replace").strip()
+        raise SystemExit(f"{command[0]} exited with status {completed.returncode}\n{diagnostic}")
+    return elapsed, completed.stdout
 
 
 def ordered_rounds(commands, rounds, offset=0):
@@ -135,9 +140,7 @@ def main():
             if platform.system() == "Darwin"
             else platform.processor(),
             "harness_python": f"{platform.python_implementation()} {platform.python_version()}",
-            "baseline_python": capture(
-                args.python, "-c", "import platform; print(platform.python_implementation(), platform.python_version())"
-            ),
+            "baseline_python": capture(args.python, "-c", PYTHON_VERSION),
             "rustc": capture(rustc, "-vV"),
         },
         "method": {
@@ -149,6 +152,8 @@ def main():
             "tokenizer": token_config,
         },
     }
+    if not args.baseline_only:
+        result["host"]["compiler_python"] = capture("python3", "-c", PYTHON_VERSION)
     with TemporaryDirectory(prefix="llm-benchmark-") as directory:
         result["workloads"] = {
             name: run_workload(name, cases, args, rustc, Path(directory), encoder)
