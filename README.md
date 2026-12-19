@@ -4,7 +4,7 @@ llm-lang is an experimental language for coding agents writing and editing small
 
 ## Try it
 
-Use Python 3.10 or later. For `run` and `build`, install a Rust toolchain with `rustc` on your `PATH` or at `~/.cargo/bin/rustc`. The compiler uses the Python and Rust standard libraries.
+Use Python 3.10 or later. For `run` and `build`, install a Rust toolchain with `rustc` on your `PATH` or at `~/.cargo/bin/rustc`. The compiler uses the Python and Rust standard libraries. [Cross-compilation notes](docs/portability.md).
 
 ```python
 def count_at_least(values: list[int], minimum: int) -> int:
@@ -54,7 +54,18 @@ In one blind trial, an agent per language wrote and revised three stdin/stdout p
 | Rust | 358 | 513 | 175 |
 | llm-lang | 229 | 395 | 216 |
 
-The llm-lang agent received the 795-token language guide separately. The 280-token agent reference was written after the trial. These counts measure source and edits under `o200k_base` for one submission per language. Model API usage also includes prompts, reasoning, and output. See the [trial method and raw results](trials/README.md) and the [benchmark summary](benchmarks/README.md).
+The llm-lang agent received the 795-token language guide separately. These counts measure source and edits under `o200k_base` for one submission per language. Model API usage also includes prompts, reasoning, and output. A separate llm-lang session used the 280-token reference and passed all 30 cases. See the [trial method and raw results](trials/README.md) and the [compact-reference follow-up](trials/README.md#compact-reference-follow-up).
+
+### Runtime benchmarks
+
+Median end-to-end wall time in milliseconds on the large synthetic workloads, measured on an Apple M1 Pro. Timings include process startup and I/O. [Benchmark method and full results](benchmarks/README.md).
+
+| Workload | llm-lang | CPython | Rust |
+| --- | ---: | ---: | ---: |
+| HTTP logs | 105.84 | 222.86 | 91.93 |
+| CSV revenue | 72.95 | 231.00 | 63.46 |
+| Word frequency | 153.62 | 216.53 | 119.77 |
+| Sensor windows | 12.98 | 152.48 | 12.12 |
 
 ## Tests
 
