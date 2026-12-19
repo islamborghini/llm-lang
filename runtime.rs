@@ -22,6 +22,19 @@ fn ll_split_parts<'a>(value: &'a str, separator: &'a str) -> impl Iterator<Item 
     value.split(separator)
 }
 
+fn ll_split_into(output: &mut Vec<String>, value: &str, separator: &str) {
+    let mut count = 0;
+    for part in ll_split_parts(value, separator) {
+        if let Some(slot) = output.get_mut(count) {
+            part.clone_into(slot);
+        } else {
+            output.push(part.to_owned());
+        }
+        count += 1;
+    }
+    output.truncate(count);
+}
+
 fn ll_strip(value: &str) -> String {
     value.trim().to_owned()
 }

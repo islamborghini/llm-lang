@@ -81,6 +81,14 @@ fn llc_char(text: &str, index: i64) -> String {
     };
     character.unwrap_or_else(|| panic!("string index {index} out of bounds")).into()
 }
+
+fn llc_set(map: &mut std::collections::HashMap<String, i64>, key: std::borrow::Cow<'_, str>, value: i64) {
+    if let Some(entry) = map.get_mut(key.as_ref()) {
+        *entry = value;
+    } else {
+        map.insert(key.into_owned(), value);
+    }
+}
 '''
 
 
@@ -185,6 +193,7 @@ class Body:
         self.params = params
         self.locals = params.copy()
         self.initialized = set(params)
+        self.split_buffers = set()
         self.loop_depth = 0
 
     def compile(self, name, statements, function=None):
@@ -193,8 +202,11 @@ class Body:
             self.error(function, f'add a return of type {self.result} on every path through {function.name!r}')
         params = ', '.join(f'mut {rust_name("v", key)}: {kind.rust}' for key, kind in self.params.items())
         result = '' if self.result in (None, UNIT) else f' -> {self.result.rust}'
-        declarations = [f'let mut {rust_name("v", key)}: {kind.rust};'
-                        for key, kind in self.locals.items() if key not in self.params]
+        declarations = []
+        for key, kind in self.locals.items():
+            if key not in self.params:
+                initializer = ' = Vec::new()' if key in self.split_buffers else ''
+                declarations.append(f'let mut {rust_name("v", key)}: {kind.rust}{initializer};')
         return self.braces(f'fn {name}({params}){result}', declarations + body)
 
     @staticmethod
@@ -356,7 +368,16 @@ class Body:
 
     def assign(self, target, node, declared=None):
         if isinstance(target, ast.Name):
-            value = self.expr(node, declared or self.locals.get(target.id))
+            expected = declared or self.locals.get(target.id)
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'split'
+                    and len(node.args) == 2 and not node.keywords and expected in (None, LIST_STR)
+                    and not any(isinstance(use, ast.Name) and use.id == target.id
+                                for arg in node.args for use in ast.walk(arg))):
+                text, separator = (self.expr(arg, STR).borrowed() for arg in node.args)
+                binding = self.bind(target, LIST_STR)
+                self.split_buffers.add(target.id)
+                return [f'll_split_into(&mut {binding}, {text}, {separator});']
+            value = self.expr(node, expected)
             if value.kind == UNIT:
                 self.error(node, 'assign an expression that produces a value')
             return [f'{self.bind(target, value.kind)} = {value.owned()};']
@@ -370,7 +391,7 @@ class Body:
         else:
             value = self.binary(target, operator, existing, self.expr(node))
             lines = [*setup, f'let llc_value = {value.owned()};']
-        lines.append(f'({mutable}).insert({key}, llc_value);' if key else f'({mutable}) = llc_value;')
+        lines.append(f'llc_set(&mut ({mutable}), {key}, llc_value);' if key else f'({mutable}) = llc_value;')
         return ['{ ' + ' '.join(lines) + ' }']
 
     def address(self, target):
@@ -391,8 +412,9 @@ class Body:
                 if offset + 1 != len(indexes):
                     self.error(indexed, 'dictionary entries are int and cannot be indexed again')
                 item = self.expr(indexed.slice, STR)
-                setup.append(f'let {key} = {item.owned()};')
-                return setup, Expr(INT, f'({current.code})[{key}.as_str()]', True), mutable, key
+                parts = item.borrowed() if isinstance(indexed.slice, ast.Name) or item.string_literal else item.owned()
+                setup.append(f'let {key} = std::borrow::Cow::from({parts});')
+                return setup, Expr(INT, f'({current.code})[{key}.as_ref()]', True), mutable, key
             if current.kind.name != 'list':
                 self.error(indexed, 'assign through an index of a list or dictionary')
             item = self.expr(indexed.slice, INT)

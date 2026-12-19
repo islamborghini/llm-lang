@@ -94,6 +94,28 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('split separator cannot be empty', result.stderr)
 
+    def test_reused_split_buffers_and_dictionary_keys(self):
+        result = self.run_program('''
+            source = "a,b"
+            fields = split(source, ",")
+            snapshot = fields
+            fields = split("long", ",")
+            print(len(fields))
+            print(snapshot[-1])
+            fields = split(fields[0], "o")
+            print(fields[0])
+            counts: dict[str, int] = {}
+            key = fields[0]
+            counts[key] = 1
+            counts[key] += 2
+            counts[lower("NG")] = 4
+            counts["ng"] += 3
+            print(counts[key])
+            print(counts[fields[-1]])
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '1\nb\nl\n3\n7\n')
+
 
 if __name__ == '__main__':
     unittest.main()
