@@ -1,0 +1,19 @@
+counts: dict[str, int] = {}
+total = 0
+for row in lines(lower(read())):
+    for word in split(row, " "):
+        if word != "":
+            counts[word] = get(counts, word, 0) + 1
+            total = total + 1
+names = keys(counts)
+top_word = ""
+top_count = 0
+for word in names:
+    count = counts[word]
+    if count > top_count:
+        top_word = word
+        top_count = count
+print(total)
+print(len(names))
+print(top_word)
+print(top_count)

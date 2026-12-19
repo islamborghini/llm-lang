@@ -1,0 +1,26 @@
+ring: list[int] = []
+for i in range(32):
+    ring.append(0)
+samples = 0
+rolling = 0
+windows = 0
+alerts = 0
+peak = 0
+for row in lines(read()):
+    if row == "":
+        continue
+    sample = int(row)
+    pos = samples % 32
+    rolling = rolling + sample - ring[pos]
+    ring[pos] = sample
+    samples = samples + 1
+    if samples >= 32:
+        windows = windows + 1
+        average = rolling // 32
+        if average >= 50:
+            alerts = alerts + 1
+        if windows == 1 or average > peak:
+            peak = average
+print(windows)
+print(alerts)
+print(peak)

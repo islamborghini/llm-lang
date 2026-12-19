@@ -1,0 +1,15 @@
+requests = 0
+failures = 0
+failure_bytes = 0
+for row in lines(read()):
+    if row == "":
+        continue
+    fields = split(row, " ")
+    status = int(fields[3])
+    requests = requests + 1
+    if status >= 500:
+        failures = failures + 1
+        failure_bytes = failure_bytes + int(fields[4])
+print(requests)
+print(failures)
+print(failure_bytes)
