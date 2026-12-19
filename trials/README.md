@@ -1,15 +1,21 @@
 # Authoring and editing trial
 
-Each language has the same three input/output tasks and the same follow-up change for every task. Use a fresh isolated agent for each language with the same model and reasoning effort. The trial uses GPT-6.2 Sol. Give each agent the initial prompt, the language and file extension, and the output location. For llm-lang, also supply the quick reference at `docs/guide.md`. Allow one generation per stage. Keep the tests, other submissions, and execution results out of the agent's context and ask the agent to work without executing the programs or a compiler.
+Each language had the same three input/output tasks and the same follow-up change for every task. One fresh isolated GPT-6.2 Sol agent per language, with medium reasoning effort, made one blind generation per stage. The agents received the task prompts and their language, file extension, and output location. The llm-lang agent also received the [quick reference](../docs/guide.md), which measured 795 `o200k_base` tokens separately from the source. The agents worked without executing their programs or seeing the fixtures, other submissions, or execution results.
 
 1. Give the agent [stage1.md](stage1.md) and archive the three initial sources.
 2. Keep that agent's context, give it [stage2.md](stage2.md), and archive the edited sources alongside the originals.
 3. Grade all archived sources with the shared [fixtures](fixtures.json).
 
-Use `trials/{python,rust,llm}/{initial,edited}/{stock,tickets,outage}.{py,rs,llm}` with the extension for each language. Run from the repository root with Python 3 and Rust available.
+The archive uses `trials/{python,rust,llm}/{initial,edited}/{stock,tickets,outage}.{py,rs,llm}` with the extension for each language. The [raw results](results.json) come from a clean temporary clone at `83ea6ea8ff1309939f3d54e41678053333c0dd2d`, using Python with `tiktoken==0.12.0` and Rust available. From that checkout's root, the grading command was:
 
 ```sh
-python3 trials/check.py > trial-results.json
+python trials/check.py > results.json
 ```
 
-The checker preserves each case's input, expected output, process result, and status in the JSON. It compares stdout exactly, uses a fresh process per case, and exits successfully when all cases pass. With `tiktoken` and the `o200k_base` encoding available, the report includes complete source token counts and the guide's size. The edit counts are token removals and insertions reported by Python's `SequenceMatcher` over the two complete token sequences, with its automatic junk heuristic disabled. These figures describe the submitted files and their edits. A single submission per language and a three-task fixture set give limited evidence about other tasks or models.
+| Language | Initial source tokens | Edited source tokens | Edit tokens (added + removed) | Cases passed |
+| --- | ---: | ---: | ---: | ---: |
+| Python | 176 | 308 | 156 (144 + 12) | 30/30 |
+| Rust | 358 | 513 | 175 (165 + 10) | 30/30 |
+| llm-lang | 229 | 395 | 216 (191 + 25) | 30/30 |
+
+The checker runs each case in a fresh process, compares stdout exactly, and records the input, expected output, process result, and status. Source counts use complete UTF-8 files and the `o200k_base` encoding. Edit counts come from Python's `SequenceMatcher` over each pair of complete token sequences, with its automatic junk heuristic disabled. These figures describe the files and edits in one trial with three tasks and one submission per language. Model API usage also includes prompts, reasoning, and output.
