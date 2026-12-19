@@ -82,8 +82,12 @@ class CLITest(unittest.TestCase):
             score = "invalid"
         ''')
         result = self.call(CLI, "check", source, "--json", success=False)
-        diagnostic = json.loads(result.stdout or result.stderr)
-        self.assertTrue(diagnostic)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["ok"])
+        diagnostic, = report["diagnostics"]
+        self.assertEqual(diagnostic["file"], str(source))
+        self.assertEqual((diagnostic["line"], diagnostic["column"]), (2, 9))
+        self.assertIn("expected int, got str", diagnostic["message"])
 
 
 if __name__ == "__main__":
