@@ -1,0 +1,99 @@
+import subprocess
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+from llm_compiler import SourceError, compile_source
+
+
+CLI = Path(__file__).resolve().parents[1] / 'llm'
+
+
+class CompilerTests(unittest.TestCase):
+    def run_program(self, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'program.llm'
+            path.write_text(textwrap.dedent(source), encoding='utf-8')
+            return subprocess.run([CLI, 'run', path], input='', text=True, capture_output=True, timeout=30)
+
+    def check_error(self, source, message):
+        with self.assertRaisesRegex(SourceError, message):
+            compile_source(textwrap.dedent(source))
+
+    def test_ambiguous_branch_and_loop_bindings(self):
+        self.check_error('''
+            if True:
+                value = 1
+            print(value)
+        ''', 'initialize .* on every path')
+        self.check_error('''
+            for value in range(1):
+                pass
+            print(value)
+        ''', 'initialize .* on every path')
+
+    def test_unsupported_syntax_is_a_source_error(self):
+        self.check_error('import sys', 'Import statements are unsupported')
+        self.check_error('print("\\ud800")', 'Unicode scalar values')
+        self.check_error('''
+            data = {"item": 2}
+            data["item"][0] = 1
+        ''', 'dictionary entries are int')
+
+    def test_nested_value_semantics_and_chained_temporaries(self):
+        result = self.run_program('''
+            def add_value(table: list[list[str]]) -> list[list[str]]:
+                table[0].append(lower("M"))
+                table[0][-1] += "!"
+                return table
+
+            if True:
+                chosen = "\\\""
+            else:
+                chosen = "\\\\"
+            first = [["A"]]
+            second = add_value(first)
+            print(chosen + first[0][-1])
+            print(second[0][-1])
+            print(lower("A") < split("B c", " ")[1] < "d")
+            print(-9223372036854775808 // -1)
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '"A\nm!\ntrue\n-9223372036854775808\n')
+
+    def test_line_and_split_loop_snapshots(self):
+        result = self.run_program('''
+            value = "first\\r\\nsecond\\n"
+            separator = ","
+            for value in lines(value):
+                print(value)
+                value += "!"
+            print(value)
+            source = "a,,b"
+            for part in split(source, separator):
+                print(part)
+                source = "changed"
+                separator = "?"
+            existing = "keep"
+            for existing in lines(""):
+                print(existing)
+            print(existing)
+            for line in lines(lower("TEMPORARY")):
+                for token in split(line, " "):
+                    print(token)
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'first\nsecond\nsecond!\na\n\nb\nkeep\ntemporary\n')
+
+    def test_empty_split_separator_is_a_runtime_error(self):
+        result = self.run_program('''
+            for value in split("abc", ""):
+                print(value)
+        ''')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('split separator cannot be empty', result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

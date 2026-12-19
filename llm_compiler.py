@@ -287,19 +287,24 @@ class Body:
             self.error(node, 'remove the else block from this loop')
         before = self.initialized.copy()
         prefix = []
+        setup = []
         if isinstance(node, ast.While):
             header = f'while {self.expr(node.test, BOOL).code}'
         else:
             if not isinstance(node.target, ast.Name):
                 self.error(node.target, 'use a single variable as a loop target')
             expr = node.iter
-            if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == 'range':
+            call = expr.func.id if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) else None
+            if call == 'range':
                 if expr.keywords or len(expr.args) not in (1, 2):
                     self.error(expr, 'use range(stop) or range(start, stop) with int bounds')
                 bounds = [f'({self.expr(arg, INT).code})' for arg in expr.args]
                 if len(bounds) == 1:
                     bounds.insert(0, '0_i64')
                 kind, iterator = INT, '..'.join(bounds)
+            elif call in ('lines', 'split'):
+                setup, iterator = self.text_iterator(node, call)
+                kind = STR
             else:
                 value = self.expr(expr)
                 if value.kind.name == 'list':
@@ -313,12 +318,41 @@ class Body:
                     self.error(expr, 'iterate over a list, dict, str, or range')
             binding = self.bind(node.target, kind)
             header = f'for llc_element in {iterator}'
-            prefix = [f'{binding} = llc_element;']
+            if call in ('lines', 'split'):
+                if node.target.id not in before:
+                    setup.append(f'{binding} = String::new();')
+                prefix = [f'std::borrow::ToOwned::clone_into(llc_element, &mut {binding});']
+            else:
+                prefix = [f'{binding} = llc_element;']
         self.loop_depth += 1
         body, _ = self.block(node.body)
         self.loop_depth -= 1
         self.initialized = before
-        return self.braces(header, prefix + body)
+        code = self.braces(header, prefix + body)
+        return self.braces('', [*setup, code]).lstrip() if setup else code
+
+    def text_iterator(self, loop, name):
+        call = loop.iter
+        if call.keywords:
+            self.error(call, 'pass arguments by position')
+        self.arity(call, name, len(BUILTINS[name][0]))
+        written = {use.id for statement in loop.body for use in ast.walk(statement)
+                   if isinstance(use, ast.Name) and isinstance(use.ctx, ast.Store)}
+        written.add(loop.target.id)
+        setup = []
+        arguments = []
+        for index, argument in enumerate(call.args):
+            value = self.expr(argument, STR)
+            # Borrow only bindings that cannot be reassigned while this iterator lives.
+            if value.string_literal or isinstance(argument, ast.Name) and argument.id not in written:
+                arguments.append(value.borrowed())
+            else:
+                temporary = f'llc_text_{index}'
+                setup.append(f'let {temporary} = {value.owned()};')
+                arguments.append(f'{temporary}.as_str()')
+        if name == 'lines':
+            return setup, f'{arguments[0]}.lines()'
+        return setup, f'll_split_parts({", ".join(arguments)})'
 
     def assign(self, target, node, declared=None):
         if isinstance(target, ast.Name):

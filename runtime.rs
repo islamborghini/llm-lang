@@ -14,8 +14,12 @@ fn ll_lines(value: &str) -> Vec<String> {
 }
 
 fn ll_split(value: &str, separator: &str) -> Vec<String> {
+    ll_split_parts(value, separator).map(str::to_owned).collect()
+}
+
+fn ll_split_parts<'a>(value: &'a str, separator: &'a str) -> impl Iterator<Item = &'a str> + 'a {
     assert!(!separator.is_empty(), "split separator cannot be empty");
-    value.split(separator).map(str::to_owned).collect()
+    value.split(separator)
 }
 
 fn ll_strip(value: &str) -> String {
