@@ -227,6 +227,27 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn('index -1 out of bounds for length 0', missing.stderr)
 
+    def test_read_only_field_aliases_and_loop_arguments_use_borrowed_slices(self):
+        source = '''
+            def echo(value: str) -> str:
+                print(value)
+                return value
+
+            rows = lines("é,🙂")
+            fields = split(rows[0], ",")
+            item = fields[1]
+            print(item)
+            for part in split(rows[int(echo("0"))], echo(",")):
+                print(part)
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertIn('ll_split_fields::<2>', emitted)
+        self.assertIn('let v_item =', emitted)
+        self.assertNotIn('.to_owned()', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '🙂\n0\n,\né\n🙂\n')
+
     def test_dictionary_get_add_uses_one_hit_lookup(self):
         source = '''
             def echo(value: int) -> int:

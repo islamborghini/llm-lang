@@ -218,6 +218,7 @@ class Body:
         self.locals = params.copy()
         self.initialized = set(params)
         self.text_slices = set()
+        self.slice_uses = set()
         self.iter_refs = set()
         self.split_buffers = set()
         self.split_indexes = set()
@@ -277,7 +278,8 @@ class Body:
         binding = rust_name('v', node.id)
         if node.id in self.iter_refs:
             binding = f'*{binding}'
-        return Expr(self.locals[node.id], binding, True, text_slice=node.id in self.text_slices)
+        return Expr(self.locals[node.id], binding, True,
+                    text_slice=node.id in self.text_slices or node in self.slice_uses)
 
     def statement(self, node, statements, index):
         if isinstance(node, ast.Assign):
@@ -437,6 +439,10 @@ class Body:
             # Borrow only bindings that cannot be reassigned while this iterator lives.
             if value.string_literal or isinstance(argument, ast.Name) and argument.id not in written:
                 arguments.append(value.borrowed())
+            elif value.text_slice:
+                temporary = f'llc_text_{index}'
+                setup.append(f'let {temporary} = {value.borrowed()};')
+                arguments.append(temporary)
             else:
                 temporary = f'llc_text_{index}'
                 setup.append(f'let {temporary} = {value.owned()};')
@@ -464,9 +470,10 @@ class Body:
                     and len(node.args) == 2 and not node.keywords and expected in (None, LIST_STR)
                     and not any(isinstance(use, ast.Name) and use.id == target.id
                                 for arg in node.args for use in ast.walk(arg))):
-                text, separator = (self.expr(arg, STR).borrowed() for arg in node.args)
+                values = [self.expr(arg, STR) for arg in node.args]
+                text, separator = (value.borrowed() for value in values)
                 binding = self.bind(target, LIST_STR)
-                field_count = self.split_projection(target, node, statements[index + 1:])
+                field_count = self.split_projection(target, node, values, statements[index + 1:])
                 if field_count:
                     literal = node.args[1]
                     if (isinstance(literal, ast.Constant) and isinstance(literal.value, str)
@@ -480,12 +487,27 @@ class Body:
             value = self.expr(node, expected)
             if value.kind == UNIT:
                 self.error(node, 'assign an expression that produces a value')
-            return [f'{self.bind(target, value.kind)} = {value.owned()};']
+            binding = self.bind(target, value.kind)
+            if value.text_slice:
+                uses, _ = self.local_uses(target, statements[index + 1:])
+                if uses and all(isinstance(use.ctx, ast.Load) for use in uses):
+                    self.slice_uses.update(uses)
+                    return [f'let {binding} = {value.borrowed()};']
+            return [f'{binding} = {value.owned()};']
         return self.write(target, node)
+
+    def local_uses(self, target, following):
+        uses = self.name_uses[target.id] - {target}
+        if not uses:
+            return set(), set()
+        scope = {use for statement in following for use in ast.walk(statement) if isinstance(use, ast.Name)}
+        return (uses, scope) if uses <= scope else (set(), scope)
 
     def line_projection(self, target, argument, following):
         indexes, lengths = [], []
-        uses = self.name_uses[target.id] - {target}
+        uses, scope = self.local_uses(target, following)
+        if not uses:
+            return None
         for use in uses:
             parent = self.parents[use]
             if isinstance(parent, ast.Subscript) and parent.value is use and isinstance(parent.ctx, ast.Load):
@@ -495,9 +517,6 @@ class Body:
                 lengths.append(parent)
             else:
                 return None
-        scope = {use for statement in following for use in ast.walk(statement) if isinstance(use, ast.Name)}
-        if not uses or not uses <= scope:
-            return None
         value = self.expr(argument, STR)
         binding = self.bind(target, LIST_STR)
         if not indexes:
@@ -512,9 +531,12 @@ class Body:
         text = f'llc_text_{binding}'
         return [f'let {text} = {value.owned()};', f'let {binding} = ll_line_index({text}.as_str());']
 
-    def split_projection(self, target, call, following):
-        uses = self.name_uses[target.id] - {target}
-        if not uses or any(not isinstance(arg, (ast.Name, ast.Constant)) for arg in call.args):
+    def split_projection(self, target, call, values, following):
+        if any(not value.text_slice and not isinstance(arg, (ast.Name, ast.Constant))
+               for arg, value in zip(call.args, values)):
+            return 0
+        uses, scope = self.local_uses(target, following)
+        if not uses:
             return 0
         indexes = []
         for use in uses:
@@ -525,9 +547,8 @@ class Body:
                     and type(index.slice.value) is int and 0 <= index.slice.value < 16):
                 return 0
             indexes.append(index)
-        scope = {use for statement in following for use in ast.walk(statement) if isinstance(use, ast.Name)}
         arguments = {argument.id for argument in call.args if isinstance(argument, ast.Name)}
-        if not uses <= scope or any(use.id in arguments and isinstance(use.ctx, ast.Store) for use in scope):
+        if any(use.id in arguments and isinstance(use.ctx, ast.Store) for use in scope):
             return 0
         self.split_indexes.update(indexes)
         return max(index.slice.value for index in indexes) + 1
