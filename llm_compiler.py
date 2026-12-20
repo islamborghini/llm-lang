@@ -2,6 +2,7 @@
 
 import ast
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 
 
@@ -211,9 +212,17 @@ class Body:
         self.initialized = set(params)
         self.text_slices = set()
         self.split_buffers = set()
+        self.split_indexes = set()
         self.loop_depth = 0
 
     def compile(self, name, statements, function=None):
+        self.parents = {}
+        self.name_uses = defaultdict(set)
+        for statement in statements:
+            for node in ast.walk(statement):
+                self.parents.update((child, node) for child in ast.iter_child_nodes(node))
+                if isinstance(node, ast.Name):
+                    self.name_uses[node.id].add(node)
         body, falls_through = self.block(statements)
         if falls_through and self.result not in (None, UNIT):
             self.error(function, f'add a return of type {self.result} on every path through {function.name!r}')
@@ -234,8 +243,8 @@ class Body:
     def block(self, statements):
         lines = []
         falls_through = True
-        for statement in statements:
-            code, continues = self.statement(statement)
+        for index, statement in enumerate(statements):
+            code, continues = self.statement(statement, statements, index)
             # A trailing statement can make Rust infer an implicit unit return.
             if falls_through:
                 lines.extend(code)
@@ -258,16 +267,16 @@ class Body:
         return Expr(self.locals[node.id], rust_name('v', node.id), True,
                     text_slice=node.id in self.text_slices)
 
-    def statement(self, node):
+    def statement(self, node, statements, index):
         if isinstance(node, ast.Assign):
             if len(node.targets) != 1:
                 self.error(node, 'assign to one target per statement')
-            return self.assign(node.targets[0], node.value), True
+            return self.assign(node.targets[0], node.value, statements, index), True
         if isinstance(node, ast.AnnAssign):
             if not isinstance(node.target, ast.Name) or node.value is None:
                 self.error(node, 'give a named variable an initial value with its annotation')
             kind = self.compiler.annotation(node.annotation)
-            return self.assign(node.target, node.value, kind), True
+            return self.assign(node.target, node.value, statements, index, kind), True
         if isinstance(node, ast.AugAssign):
             if isinstance(node.target, ast.Name):
                 existing = self.name(node.target)
@@ -398,7 +407,7 @@ class Body:
                 return f"{text}.split('\\u{{{ord(separator_node.value):x}}}')"
         return f'll_split_parts({text}, {separator})'
 
-    def assign(self, target, node, declared=None):
+    def assign(self, target, node, statements, index, declared=None):
         if isinstance(target, ast.Name):
             expected = declared or self.locals.get(target.id)
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'split'
@@ -407,6 +416,10 @@ class Body:
                                 for arg in node.args for use in ast.walk(arg))):
                 text, separator = (self.expr(arg, STR).borrowed() for arg in node.args)
                 binding = self.bind(target, LIST_STR)
+                field_count = self.split_projection(target, node, statements[index + 1:])
+                if field_count:
+                    iterator = self.split_iterator(text, separator, node.args[1])
+                    return [f'let {binding} = ll_split_fields::<{field_count}>({iterator});']
                 self.split_buffers.add(target.id)
                 return [f'll_split_into(&mut {binding}, {text}, {separator});']
             value = self.expr(node, expected)
@@ -414,6 +427,26 @@ class Body:
                 self.error(node, 'assign an expression that produces a value')
             return [f'{self.bind(target, value.kind)} = {value.owned()};']
         return self.write(target, node)
+
+    def split_projection(self, target, call, following):
+        uses = self.name_uses[target.id] - {target}
+        if not uses or any(not isinstance(arg, (ast.Name, ast.Constant)) for arg in call.args):
+            return 0
+        indexes = []
+        for use in uses:
+            index = self.parents[use]
+            # shortcut: keep at most 16 fields on the stack, use the owned list beyond that.
+            if not (isinstance(index, ast.Subscript) and index.value is use
+                    and isinstance(index.ctx, ast.Load) and isinstance(index.slice, ast.Constant)
+                    and type(index.slice.value) is int and 0 <= index.slice.value < 16):
+                return 0
+            indexes.append(index)
+        scope = {use for statement in following for use in ast.walk(statement) if isinstance(use, ast.Name)}
+        arguments = {argument.id for argument in call.args if isinstance(argument, ast.Name)}
+        if not uses <= scope or any(use.id in arguments and isinstance(use.ctx, ast.Store) for use in scope):
+            return 0
+        self.split_indexes.update(indexes)
+        return max(index.slice.value for index in indexes) + 1
 
     def write(self, target, node, operator=None):
         setup, existing, mutable, key = self.address(target)
@@ -543,6 +576,10 @@ class Body:
             return self.compare(node)
         if isinstance(node, ast.Subscript):
             value = self.expr(node.value)
+            if node in self.split_indexes:
+                index = self.expr(node.slice, INT).code
+                fields = value.code
+                return Expr(STR, f'*llc_at(&{fields}.0[..{fields}.1], {index})', True, text_slice=True)
             if value.kind == DICT:
                 key = self.expr(node.slice, STR)
                 return Expr(INT, f'({value.code})[{key.borrowed()}]', True)

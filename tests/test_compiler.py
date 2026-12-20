@@ -150,6 +150,29 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '1\nb\nl\n3\n7\n')
 
+    def test_read_only_split_fields_preserve_short_rows_and_snapshots(self):
+        source = '''
+            for row in lines("keep::é::\\r\\nskip\\n"):
+                fields = split(row, "::")
+                if fields[0] == "keep":
+                    print(fields[1])
+                    print(fields[2])
+            data = "old,tail"
+            snapshot = split(data, ",")
+            data = "new,head"
+            print(snapshot[0])
+            print(snapshot[-1])
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertIn('ll_split_fields::<3>', emitted)
+        self.assertIn('ll_split_into(&mut v_snapshot', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'é\n\nold\ntail\n')
+        missing = self.run_program('fields = split("a", ",")\nprint(fields[2])')
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn('index 2 out of bounds for length 1', missing.stderr)
+
     def test_dictionary_get_add_uses_one_hit_lookup(self):
         source = '''
             def echo(value: int) -> int:

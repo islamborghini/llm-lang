@@ -22,6 +22,17 @@ fn ll_split_parts<'a>(value: &'a str, separator: &'a str) -> impl Iterator<Item 
     value.split(separator)
 }
 
+fn ll_split_fields<'a, const N: usize>(mut parts: impl Iterator<Item = &'a str>) -> ([&'a str; N], usize) {
+    let mut fields = [""; N];
+    let mut len = 0;
+    for field in &mut fields {
+        let Some(part) = parts.next() else { break };
+        *field = part;
+        len += 1;
+    }
+    (fields, len)
+}
+
 fn ll_split_into(output: &mut Vec<String>, value: &str, separator: &str) {
     let mut count = 0;
     for part in ll_split_parts(value, separator) {
