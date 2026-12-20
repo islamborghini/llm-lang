@@ -231,6 +231,37 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn('expected a signed 64-bit integer', invalid.stderr)
 
+    def test_string_set_membership_mutation_and_value_semantics(self):
+        result = self.run_program('''
+            def key() -> str:
+                print("key")
+                return "é"
+
+            def original() -> set[str]:
+                print("set")
+                values: set[str] = set()
+                values.add("é")
+                values.add("é")
+                return values
+
+            values = original()
+            copied = values
+            copied.discard("missing")
+            copied.discard("é")
+            print(len(values))
+            print(len(copied))
+            print(key() in original())
+            print("é" not in copied)
+            print("é" in values == values)
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'set\n1\n0\nkey\nset\ntrue\ntrue\ntrue\n')
+        self.check_error('values = set()\nvalues.add(1)', 'expected str, got int')
+        self.check_error('values = set()\nprint(1 in values)', 'string.*set')
+        custom = self.run_program('def set() -> int:\n    return 5\nprint(set())')
+        self.assertEqual(custom.returncode, 0, custom.stderr)
+        self.assertEqual(custom.stdout, '5\n')
+
     def test_cli_outline_can_locate_bodies_with_type_errors(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'program.llm'

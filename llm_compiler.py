@@ -22,7 +22,8 @@ class Type:
             return f'Vec<{self.item.rust}>'
         return {
             'int': 'i64', 'float': 'f64', 'bool': 'bool', 'str': 'String',
-            'dict[str, int]': 'std::collections::HashMap<String, i64>', 'None': '()',
+            'dict[str, int]': 'std::collections::HashMap<String, i64>',
+            'set[str]': 'std::collections::HashSet<String>', 'None': '()',
         }[self.name]
 
     @property
@@ -35,6 +36,7 @@ class Type:
 
 
 INT, FLOAT, BOOL, STR, DICT, UNIT = map(Type, ('int', 'float', 'bool', 'str', 'dict[str, int]', 'None'))
+SET = Type('set[str]')
 SCALARS = {kind.name: kind for kind in (INT, FLOAT, BOOL, STR)}
 LIST_STR = Type('list', STR)
 BUILTINS = {
@@ -44,7 +46,10 @@ BUILTINS = {
     'get': ((DICT, STR, INT), INT), 'keys': ((DICT,), LIST_STR),
 }
 RESERVED = {*BUILTINS, 'range', 'print', 'len', 'str', 'float', 'bool', 'dict', 'list'}
-COMPARISONS = {ast.Eq: '==', ast.NotEq: '!=', ast.Lt: '<', ast.Gt: '>', ast.LtE: '<=', ast.GtE: '>='}
+COMPARISONS = {
+    ast.Eq: '==', ast.NotEq: '!=', ast.Lt: '<', ast.Gt: '>', ast.LtE: '<=', ast.GtE: '>=',
+    ast.In: 'in', ast.NotIn: 'not in',
+}
 
 # The same index normalization applies to reads, writes and Unicode string indexing.
 PRELUDE = '''#![allow(dead_code, unused_mut, unused_variables, unused_assignments, unreachable_code, unused_parens)]
@@ -163,7 +168,9 @@ class Compiler:
             if node.value.id == 'dict' and isinstance(node.slice, ast.Tuple):
                 if [part.id if isinstance(part, ast.Name) else '' for part in node.slice.elts] == ['str', 'int']:
                     return DICT
-        self.error(node, 'use int, float, bool, str, list[T], or dict[str, int] as a type')
+            if node.value.id == 'set' and isinstance(node.slice, ast.Name) and node.slice.id == 'str':
+                return SET
+        self.error(node, 'use int, float, bool, str, list[T], dict[str, int], or set[str] as a type')
 
     def parse(self):
         try:
@@ -661,35 +668,58 @@ class Body:
         for operator, left, right in zip(node.ops, values, values[1:]):
             symbol = COMPARISONS.get(type(operator))
             if symbol is None:
-                self.error(node, 'use ==, !=, <, <=, >, or >= to compare values')
-            if left.kind != right.kind or left.kind == UNIT:
+                self.error(node, 'use ==, !=, <, <=, >, >=, in, or not in to compare values')
+            if symbol in ('in', 'not in'):
+                if left.kind != STR or right.kind != SET:
+                    self.error(node, 'test a string for membership in a set[str]')
+            elif left.kind != right.kind or left.kind == UNIT:
                 self.error(node, f'compare non-unit values of the same type, got {left.kind} and {right.kind}')
-            if symbol not in ('==', '!=') and left.kind not in (INT, FLOAT, STR):
+            elif symbol not in ('==', '!=') and left.kind not in (INT, FLOAT, STR):
                 self.error(node, f'use == or != to compare {left.kind} values')
             symbols.append(symbol)
         if len(symbols) == 1:
-            return Expr(BOOL, f'({values[0].borrowed()} {symbols[0]} {values[1].borrowed()})')
+            return Expr(BOOL, self.compare_values(symbols[0], values[0].borrowed(), values[1].borrowed()))
         # Keep each operand alive in its own block and evaluate later operands lazily.
         code = ''
         for index in reversed(range(1, len(values))):
-            compare = f'llc_compare_{index - 1} {symbols[index - 1]} llc_compare_{index}'
+            compare = self.compare_values(symbols[index - 1], f'&llc_compare_{index - 1}', f'&llc_compare_{index}')
             code = ('{ ' + f'let llc_compare_{index} = {values[index].owned()}; {compare}'
                     + (f' && {code}' if code else '') + ' }')
         return Expr(BOOL, '{ ' + f'let llc_compare_0 = {values[0].owned()}; {code}' + ' }')
 
+    @staticmethod
+    def compare_values(symbol, left, right):
+        if symbol in ('in', 'not in'):
+            negation = '!' if symbol == 'not in' else ''
+            return f'({negation}ll_set_contains({left}, {right}))'
+        return f'({left} {symbol} {right})'
+
     def call(self, node):
         if node.keywords:
             self.error(node, 'pass arguments by position')
-        if isinstance(node.func, ast.Attribute) and node.func.attr == 'append':
-            self.arity(node, 'append', 1)
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ('append', 'add', 'discard'):
+            method = node.func.attr
+            self.arity(node, method, 1)
             setup, value, receiver, _ = self.address(node.func.value)
-            if value.kind.name != 'list':
-                self.error(node.func, 'call append on a list')
-            item = self.expr(node.args[0], value.kind.item)
-            code = ' '.join([*setup, f'let llc_item = {item.owned()};', f'({receiver}).push(llc_item);'])
+            if method == 'append':
+                if value.kind.name != 'list':
+                    self.error(node.func, 'call append on a list')
+                expected, operation = value.kind.item, 'push'
+            else:
+                if value.kind != SET:
+                    self.error(node.func, f'call {method} on a set[str]')
+                expected, operation = STR, 'insert' if method == 'add' else 'remove'
+            item = self.expr(node.args[0], expected)
+            if method == 'discard' and (isinstance(node.args[0], ast.Name) or item.string_literal):
+                setup.append(f'let llc_item = {item.borrowed()};')
+                argument = 'llc_item'
+            else:
+                setup.append(f'let llc_item = {item.owned()};')
+                argument = 'llc_item.as_str()' if method == 'discard' else 'llc_item'
+            code = ' '.join([*setup, f'({receiver}).{operation}({argument});'])
             return Expr(UNIT, '{ ' + code + ' }')
         if not isinstance(node.func, ast.Name):
-            self.error(node.func, 'call a named function or use items.append(value)')
+            self.error(node.func, 'call a named function, list append, or set add or discard')
         name = node.func.id
         if name in BUILTINS:
             params, result = BUILTINS[name]
@@ -702,9 +732,9 @@ class Body:
             if name == 'len':
                 if value.kind == STR:
                     return Expr(INT, f'({value.borrowed()}.chars().count() as i64)')
-                if value.kind == DICT or value.kind.name == 'list':
+                if value.kind in (DICT, SET) or value.kind.name == 'list':
                     return Expr(INT, f'(({value.code}).len() as i64)')
-                self.error(node.args[0], 'measure the length of a str, list, or dict')
+                self.error(node.args[0], 'measure the length of a str, list, dict, or set')
             if not value.kind.scalar:
                 self.error(node.args[0], f'pass a scalar int, float, bool, or str to {name}')
             if name == 'print':
@@ -717,6 +747,9 @@ class Body:
             self.arity(node, name, len(params))
             args = [self.expr(arg, kind).owned() for arg, kind in zip(node.args, params.values())]
             return Expr(result, f'{rust_name("f", name)}({", ".join(args)})')
+        if name == 'set':
+            self.arity(node, name, 0)
+            return Expr(SET, 'std::collections::HashSet::new()')
         self.error(node.func, f'define function {name!r} with def or use a built-in')
 
     def arity(self, node, name, count):

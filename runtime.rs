@@ -96,3 +96,7 @@ fn ll_keys(values: &std::collections::HashMap<String, i64>) -> Vec<String> {
     keys.sort_unstable();
     keys
 }
+
+fn ll_set_contains(key: &str, values: &std::collections::HashSet<String>) -> bool {
+    values.contains(key)
+}
