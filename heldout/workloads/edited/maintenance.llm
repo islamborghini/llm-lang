@@ -1,0 +1,20 @@
+occupied = 0
+blocks = 0
+end = 0
+longest = 0
+for row in lines(read()):
+    fields = split(row, " ")
+    start = int(fields[0])
+    stop = int(fields[1])
+    if blocks == 0 or start > end:
+        if blocks > 0 and start - end > longest:
+            longest = start - end
+        blocks += 1
+        occupied += stop - start
+        end = stop
+    elif stop > end:
+        occupied += stop - end
+        end = stop
+print(occupied)
+print(blocks)
+print(longest)

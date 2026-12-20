@@ -1,0 +1,43 @@
+rows = lines(read())
+width = int(rows[0])
+pitch = width + 2
+grid: list[int] = []
+for i in range(pitch):
+    grid.append(0)
+for y in range(1, len(rows)):
+    grid.append(0)
+    for field in split(rows[y], " "):
+        grid.append(int(field))
+    grid.append(0)
+for i in range(pitch):
+    grid.append(0)
+steps = [-pitch, -1, 1, pitch]
+
+regions = 0
+largest = 0
+largest_perimeter = 0
+for start in range(pitch, len(grid) - pitch):
+    if grid[start] != 1:
+        continue
+    regions += 1
+    grid[start] = 2
+    queue = [start]
+    head = 0
+    perimeter = 0
+    while head < len(queue):
+        cell = queue[head]
+        head += 1
+        for step in steps:
+            neighbor = cell + step
+            if grid[neighbor] == 1:
+                grid[neighbor] = 2
+                queue.append(neighbor)
+            elif grid[neighbor] == 0:
+                perimeter += 1
+    if head > largest:
+        largest = head
+    if perimeter > largest_perimeter:
+        largest_perimeter = perimeter
+print(regions)
+print(largest)
+print(largest_perimeter)

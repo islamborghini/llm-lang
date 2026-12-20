@@ -1,0 +1,22 @@
+rows = lines(read())
+count = int(rows[0])
+thresholds: list[int] = []
+fees: list[int] = []
+for i in range(1, count + 1):
+    fields = split(rows[i], " ")
+    thresholds.append(int(fields[0]))
+    fees.append(int(fields[1]))
+
+total = 0
+for i in range(count + 1, len(rows)):
+    weight = int(rows[i])
+    low = 0
+    high = count
+    while low < high:
+        mid = (low + high) // 2
+        if thresholds[mid] <= weight:
+            low = mid + 1
+        else:
+            high = mid
+    total += fees[low - 1]
+print(total)
