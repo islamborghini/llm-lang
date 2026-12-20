@@ -72,6 +72,15 @@ fn ll_lower(value: &str) -> String {
     value.to_lowercase()
 }
 
+fn ll_lower_owned(mut value: String) -> String {
+    if value.is_ascii() {
+        value.make_ascii_lowercase();
+        value
+    } else {
+        value.to_lowercase()
+    }
+}
+
 fn ll_starts(value: &str, prefix: &str) -> bool {
     value.starts_with(prefix)
 }

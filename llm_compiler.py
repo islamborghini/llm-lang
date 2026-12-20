@@ -725,6 +725,8 @@ class Body:
             params, result = BUILTINS[name]
             self.arity(node, name, len(params))
             args = [self.expr(arg, kind) for arg, kind in zip(node.args, params)]
+            if name == 'lower' and not (args[0].place or args[0].string_literal):
+                return Expr(STR, f'll_lower_owned({args[0].owned()})')
             return Expr(result, f'll_{name}({", ".join(arg.borrowed() if not arg.kind.copy else arg.code for arg in args)})')
         if name in ('len', 'print', 'str'):
             self.arity(node, name, 1)

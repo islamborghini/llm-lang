@@ -231,6 +231,23 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn('expected a signed 64-bit integer', invalid.stderr)
 
+    def test_lower_can_reuse_temporary_ascii_without_mutating_values(self):
+        source = '''
+            def temporary(value: str) -> str:
+                return value
+
+            named = "MiXeD"
+            print(lower(temporary(named)))
+            print(lower(temporary("ΟΣ İ")))
+            print(lower(named))
+            print(named)
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertEqual(emitted.count('ll_lower_owned('), 2)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'mixed\nος i\u0307\nmixed\nMiXeD\n')
+
     def test_string_set_membership_mutation_and_value_semantics(self):
         result = self.run_program('''
             def key() -> str:
