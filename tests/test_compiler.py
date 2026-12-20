@@ -95,6 +95,25 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('split separator cannot be empty', result.stderr)
 
+    def test_read_only_text_loop_values_are_borrowed(self):
+        source = '''
+            def decorate(value: str) -> str:
+                return value + "!"
+
+            saved = ""
+            for row in lines("a,é\\r\\n,b"):
+                for field in split(row, ","):
+                    if field != "":
+                        saved = decorate(field)
+                        print(saved)
+            print(saved)
+        '''
+        emitted = compile_source(textwrap.dedent(source))
+        self.assertNotIn('clone_into(llc_element', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'a!\né!\nb!\nb!\n')
+
     def test_reused_split_buffers_and_dictionary_keys(self):
         result = self.run_program('''
             source = "a,b"

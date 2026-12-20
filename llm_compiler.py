@@ -105,14 +105,19 @@ class Expr:
     code: str
     place: bool = False
     string_literal: str | None = None
+    text_slice: bool = False
 
     def owned(self):
+        if self.text_slice:
+            return f'({self.code}).to_owned()'
         if self.place and not self.kind.copy:
             return f'({self.code}).clone()'
         return self.code
 
     def borrowed(self):
         if self.kind == STR:
+            if self.text_slice:
+                return f'({self.code})'
             return self.string_literal or f'({self.code}).as_str()'
         return f'&({self.code})'
 
@@ -196,6 +201,7 @@ class Body:
         self.params = params
         self.locals = params.copy()
         self.initialized = set(params)
+        self.text_slices = set()
         self.split_buffers = set()
         self.loop_depth = 0
 
@@ -241,7 +247,8 @@ class Body:
             if node.id in self.locals:
                 self.error(node, f'initialize {node.id!r} on every path before reading it')
             self.error(node, f'define {node.id!r} before reading it')
-        return Expr(self.locals[node.id], rust_name('v', node.id), True)
+        return Expr(self.locals[node.id], rust_name('v', node.id), True,
+                    text_slice=node.id in self.text_slices)
 
     def statement(self, node):
         if isinstance(node, ast.Assign):
@@ -303,6 +310,7 @@ class Body:
         before = self.initialized.copy()
         prefix = []
         setup = []
+        text_target = None
         if isinstance(node, ast.While):
             header = f'while {self.expr(node.test, BOOL).code}'
         else:
@@ -318,7 +326,11 @@ class Body:
                     bounds.insert(0, '0_i64')
                 kind, iterator = INT, '..'.join(bounds)
             elif call in ('lines', 'split'):
-                setup, iterator = self.text_iterator(node, call)
+                written = {use.id for statement in node.body for use in ast.walk(statement)
+                           if isinstance(use, ast.Name) and isinstance(use.ctx, ast.Store)}
+                if node.target.id not in before and node.target.id not in written:
+                    text_target = node.target.id
+                setup, iterator = self.text_iterator(node, call, written | {node.target.id})
                 kind = STR
             else:
                 value = self.expr(expr)
@@ -333,7 +345,10 @@ class Body:
                     self.error(expr, 'iterate over a list, dict, str, or range')
             binding = self.bind(node.target, kind)
             header = f'for llc_element in {iterator}'
-            if call in ('lines', 'split'):
+            if text_target is not None:
+                self.text_slices.add(text_target)
+                prefix = [f'let {binding} = llc_element;']
+            elif call in ('lines', 'split'):
                 if node.target.id not in before:
                     setup.append(f'{binding} = String::new();')
                 prefix = [f'std::borrow::ToOwned::clone_into(llc_element, &mut {binding});']
@@ -342,18 +357,17 @@ class Body:
         self.loop_depth += 1
         body, _ = self.block(node.body)
         self.loop_depth -= 1
+        if text_target is not None:
+            self.text_slices.remove(text_target)
         self.initialized = before
         code = self.braces(header, prefix + body)
         return self.braces('', [*setup, code]).lstrip() if setup else code
 
-    def text_iterator(self, loop, name):
+    def text_iterator(self, loop, name, written):
         call = loop.iter
         if call.keywords:
             self.error(call, 'pass arguments by position')
         self.arity(call, name, len(BUILTINS[name][0]))
-        written = {use.id for statement in loop.body for use in ast.walk(statement)
-                   if isinstance(use, ast.Name) and isinstance(use.ctx, ast.Store)}
-        written.add(loop.target.id)
         setup = []
         arguments = []
         for index, argument in enumerate(call.args):
