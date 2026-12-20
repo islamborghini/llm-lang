@@ -1,0 +1,9 @@
+states: set[str] = set()
+for line in lines(read()):
+    fields = split(line, ",")
+    if fields[1] == "open":
+        states.add(fields[0])
+    else:
+        states.discard(fields[0])
+
+print(len(states))

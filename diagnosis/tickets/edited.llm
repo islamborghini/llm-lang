@@ -1,0 +1,17 @@
+states: set[str] = set()
+closed_after_open: set[str] = set()
+reopens = 0
+for line in lines(read()):
+    fields = split(line, ",")
+    ticket = fields[0]
+    if fields[1] == "open":
+        if ticket in closed_after_open:
+            reopens = reopens + 1
+            closed_after_open.discard(ticket)
+        states.add(ticket)
+    elif ticket in states:
+        states.discard(ticket)
+        closed_after_open.add(ticket)
+
+print(len(states))
+print(reopens)
