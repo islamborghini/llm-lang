@@ -14,9 +14,9 @@ The three allocator samples use separately compiled Rust binaries. Counts aggreg
 
 [Paired ablations](results/ablations.json) contain the raw timing, process and allocation samples for each retained change. Re-run an ablation by checking out the candidate compiler and using `--baseline <reference revision>` and the recorded workload and repeat counts. Round 0 is a warmup in the timed samples. Time ranges widened during the full final CSV and word runs. Consult the paired, narrower runs and retired instructions for attribution.
 
-The original word program used 3,898 allocation or reallocation calls on 800 rows and 412,447 calls on 200,000 rows. The original large run exceeded a diagnostic limit of twice the Rust allocation count by more than two orders of magnitude. The reduced loop-copy stage dropped large calls to 12,445. The final run passes a deliberately loose diagnostic limit of 250 times Rust, with 8,310 versus 41 calls. Its peak requested live heap is 17.2 MB versus 27.9 MB for the original compiler and 28.2 MB for Rust. The remaining allocation-count gap includes owned keys and the sorted key list.
+The original word program used 3,898 allocation or reallocation calls on 800 rows and 412,447 calls on 200,000 rows. The reduced loop-copy stage dropped large calls to 12,445. The final result remains above the original diagnostic limit of twice Rust's allocation count, with 8,310 versus 41 calls. The archived final run records an exploratory 250× threshold. Peak requested live heap fell to 17.2 MB versus 27.9 MB for the original compiler and 28.2 MB for Rust. The remaining allocation-count gap includes owned keys and the sorted key list.
 
 ```sh
 python3 profiling/run.py --workload word_frequency --scaling --repeats 2 \
-    --allocator-repeats 1 --max-allocation-ratio 250 --output /tmp/llm-word-gate.json
+    --allocator-repeats 1 --max-allocation-ratio 2 --output /tmp/llm-word-gate.json
 ```
