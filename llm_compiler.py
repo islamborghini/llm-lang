@@ -389,7 +389,14 @@ class Body:
                 arguments.append(f'{temporary}.as_str()')
         if name == 'lines':
             return setup, f'{arguments[0]}.lines()'
-        return setup, f'll_split_parts({", ".join(arguments)})'
+        return setup, self.split_iterator(*arguments, call.args[1])
+
+    @staticmethod
+    def split_iterator(text, separator, separator_node):
+        if isinstance(separator_node, ast.Constant) and isinstance(separator_node.value, str):
+            if len(separator_node.value) == 1:
+                return f"{text}.split('\\u{{{ord(separator_node.value):x}}}')"
+        return f'll_split_parts({text}, {separator})'
 
     def assign(self, target, node, declared=None):
         if isinstance(target, ast.Name):

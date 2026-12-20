@@ -114,6 +114,20 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, 'a!\né!\nb!\nb!\n')
 
+    def test_single_character_split_uses_a_character_pattern(self):
+        source = '''
+            for field in split("éaéé", "é"):
+                print(field)
+            separator = "éé"
+            for field in split("éaéé", separator):
+                print(field)
+        '''
+        emitted = compile_source(textwrap.dedent(source))
+        self.assertIn(".split('\\u{e9}')", emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '\na\n\n\néa\n\n')
+
     def test_reused_split_buffers_and_dictionary_keys(self):
         result = self.run_program('''
             source = "a,b"
