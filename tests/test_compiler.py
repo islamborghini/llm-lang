@@ -186,13 +186,17 @@ class CompilerTests(unittest.TestCase):
             data = "new,head"
             print(snapshot[0])
             print(snapshot[-1])
+            ascii_fields = split("é,🙂,", ",")
+            print(ascii_fields[0])
+            print(ascii_fields[1])
+            print(ascii_fields[2])
         '''
         emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
         self.assertIn('ll_split_fields::<3>', emitted)
         self.assertIn('ll_split_into(&mut v_snapshot', emitted)
         result = self.run_program(source)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, 'é\n\nold\ntail\n')
+        self.assertEqual(result.stdout, 'é\n\nold\ntail\né\n🙂\n\n')
         missing = self.run_program('fields = split("a", ",")\nprint(fields[2])')
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn('index 2 out of bounds for length 1', missing.stderr)

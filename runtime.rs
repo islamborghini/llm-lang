@@ -26,6 +26,20 @@ fn ll_split_parts<'a>(value: &'a str, separator: &'a str) -> impl Iterator<Item 
     value.split(separator)
 }
 
+fn ll_split_ascii(value: &str, separator: u8) -> impl Iterator<Item = &str> {
+    assert!(separator.is_ascii());
+    let mut remaining = Some(value);
+    std::iter::from_fn(move || {
+        let text = remaining.take()?;
+        if let Some(index) = text.as_bytes().iter().position(|&byte| byte == separator) {
+            remaining = Some(&text[index + 1..]);
+            Some(&text[..index])
+        } else {
+            Some(text)
+        }
+    })
+}
+
 fn ll_split_fields<'a, const N: usize>(mut parts: impl Iterator<Item = &'a str>) -> ([&'a str; N], usize) {
     let mut fields = [""; N];
     let mut len = 0;

@@ -454,7 +454,12 @@ class Body:
                 binding = self.bind(target, LIST_STR)
                 field_count = self.split_projection(target, node, statements[index + 1:])
                 if field_count:
-                    iterator = self.split_iterator(text, separator, node.args[1])
+                    literal = node.args[1]
+                    if (isinstance(literal, ast.Constant) and isinstance(literal.value, str)
+                            and len(literal.value) == 1 and literal.value.isascii()):
+                        iterator = f'll_split_ascii({text}, {ord(literal.value)})'
+                    else:
+                        iterator = self.split_iterator(text, separator, literal)
                     return [f'let {binding} = ll_split_fields::<{field_count}>({iterator});']
                 self.split_buffers.add(target.id)
                 return [f'll_split_into(&mut {binding}, {text}, {separator});']
