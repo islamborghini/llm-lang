@@ -1,0 +1,34 @@
+273355e llm-lang
+Main thread samples: 1000
+Sort by top of stack, same collapsed (when >= 5):
+        words::main::ha089040d4a4776d2  (in words)        414
+        _$LT$core..hash..sip..Hasher$LT$S$GT$$u20$as$u20$core..hash..Hasher$GT$::write::h82ea61110c32257f  (in words)        184
+        _platform_memcmp  (in libsystem_platform.dylib)        78
+        _RNvNtNtCs6sq8b9ugfBC_4core5slice6memchr14memchr_aligned  (in words)        70
+        _platform_memmove  (in libsystem_platform.dylib)        40
+        free_tiny  (in libsystem_malloc.dylib)        24
+        tiny_size  (in libsystem_malloc.dylib)        19
+        _realloc  (in libsystem_malloc.dylib)        18
+        DYLD-STUB$$memcmp  (in words)        14
+        DYLD-STUB$$memcpy  (in words)        14
+        _malloc_zone_realloc  (in libsystem_malloc.dylib)        12
+        tiny_malloc_should_clear  (in libsystem_malloc.dylib)        11
+        _platform_memset  (in libsystem_platform.dylib)        10
+        alloc::raw_vec::RawVecInner$LT$A$GT$::reserve::do_reserve_and_handle::hb22d1d87284d067e  (in words)        10
+        _RNvMsu_NtNtCs6sq8b9ugfBC_4core3str7patternNtB5_11StrSearcher3new  (in words)        9
+        rack_get_thread_index  (in libsystem_malloc.dylib)        9
+        szone_realloc  (in libsystem_malloc.dylib)        9
+        _free  (in libsystem_malloc.dylib)        8
+        _szone_free  (in libsystem_malloc.dylib)        8
+        _malloc_zone_malloc  (in libsystem_malloc.dylib)        7
+        alloc::raw_vec::RawVecInner$LT$A$GT$::finish_grow::h2f5defcbaed72038  (in words)        6
+
+handwritten Rust
+Main thread samples: 533
+Sort by top of stack, same collapsed (when >= 5):
+        word_frequency::main::hae5dd719974c72ae  (in words-rust)        270
+        _$LT$core..hash..sip..Hasher$LT$S$GT$$u20$as$u20$core..hash..Hasher$GT$::write::ha56c3d26483827e6  (in words-rust)        93
+        core::hash::BuildHasher::hash_one::hfe727707f698f9f2  (in words-rust)        70
+        hashbrown::rustc_entry::_$LT$impl$u20$hashbrown..map..HashMap$LT$K$C$V$C$S$C$A$GT$$GT$::rustc_entry::h891859dbfea3fad3  (in words-rust)        47
+        _platform_memcmp  (in libsystem_platform.dylib)        43
+        DYLD-STUB$$memcmp  (in words-rust)        8

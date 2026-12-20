@@ -1,0 +1,12 @@
+Revision 273355e, Apple M1 Pro, CPython 3.14.3
+Word frequency development workload
+Raw times from python3 -m timeit -v. Each value measures a whole batch.
+In-process compile_source (read input once before timing), 1000 calls per batch
+319 323 312 321 317 480 341 ms
+Fresh python3 -c pass, 4 calls per batch
+118 107 115 109 107 118 110 ms
+Fresh ./llm check benchmarks/workloads/word_frequency.llm --json, 4 calls per batch
+272 287 272 337 325 636 296 ms
+Fresh ./llm emit benchmarks/workloads/word_frequency.llm, 4 calls per batch
+283 267 264 262 292 264 266 ms
+The three command probes ran via subprocess.run(check=True, stdout=subprocess.DEVNULL).
