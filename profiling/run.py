@@ -15,8 +15,9 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT))
 sys.path.insert(0, str(ROOT / "benchmarks"))
-from datasets import SEED, datasets
+from datasets import Case, SEED, datasets
 from run import PYTHON_VERSION, RUST_FLAGS, WORKLOADS, ordered_rounds
 
 TIME_METRICS = {
@@ -33,6 +34,7 @@ ALLOC_METRICS = (
 )
 COMPILER_FILES = ("llm", "llm_compiler.py", "runtime.rs")
 WORKLOAD_NAMES = ("http_logs", "csv_revenue", "word_frequency", "sensor_windows")
+EXPOSED_NAMES = ("maintenance", "flood_map", "trace_spans", "tariffs")
 
 
 def capture(*command, text=True):
@@ -93,14 +95,14 @@ def measure(command, fixture, stdin_path, label, allocator=False):
     return {**metrics, "stderr": stderr}
 
 
-def profile_workload(name, fixtures, args, directory, baseline, current):
+def profile_workload(name, fixtures, args, directory, baseline, current, workloads):
     plain = {}
     instrumented = {}
     allocator = Path(__file__).with_name("allocator.rs").read_text(encoding="utf-8")
     for language, source in (
-        ("baseline", capture(sys.executable, baseline / "llm", "emit", WORKLOADS / f"{name}.llm")),
-        ("current", capture(sys.executable, current / "llm", "emit", WORKLOADS / f"{name}.llm")),
-        ("rust", (WORKLOADS / f"{name}.rs").read_text(encoding="utf-8")),
+        ("baseline", capture(sys.executable, baseline / "llm", "emit", workloads / f"{name}.llm")),
+        ("current", capture(sys.executable, current / "llm", "emit", workloads / f"{name}.llm")),
+        ("rust", (workloads / f"{name}.rs").read_text(encoding="utf-8")),
     ):
         binary = directory / f"{name}_{language}"
         counted = directory / f"{name}_{language}_alloc"
@@ -108,7 +110,7 @@ def profile_workload(name, fixtures, args, directory, baseline, current):
         build(source, counted, args.rustc, allocator)
         plain[language] = ["/usr/bin/time", "-l", binary]
         instrumented[language] = [counted]
-    plain["python"] = ["/usr/bin/time", "-l", args.python, WORKLOADS / f"{name}.py"]
+    plain["python"] = ["/usr/bin/time", "-l", args.python, workloads / f"{name}.py"]
     cases = {}
     for index, label in enumerate(("small", "large") if args.scaling else ("large",)):
         fixture = fixtures[label]
@@ -147,6 +149,19 @@ def profile_workload(name, fixtures, args, directory, baseline, current):
     return cases
 
 
+def exposed_cases(names):
+    from heldout.datasets import datasets as generate
+
+    locked = json.loads((ROOT / "heldout" / "FIXTURES.json").read_bytes())
+    for name, cases in generate():
+        if name in names:
+            for label, fixture in cases.items():
+                if (digest(fixture.stdin) != locked[name][label]["stdin"]
+                        or digest(fixture.initial) != locked[name][label]["initial"]):
+                    raise SystemExit(f"{name}/{label}: differs from the locked initial fixture")
+            yield name, {label: Case(fixture.stdin, fixture.initial) for label, fixture in cases.items()}
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--output", required=True, type=Path)
@@ -155,7 +170,8 @@ def main():
     cli.add_argument("--allocator-repeats", type=int, default=3, help="separate allocator-counter samples")
     cli.add_argument("--python", default="/opt/homebrew/bin/python3")
     cli.add_argument("--rustc", default=Path.home() / ".cargo/bin/rustc")
-    cli.add_argument("--workload", action="append", choices=WORKLOAD_NAMES)
+    cli.add_argument("--suite", choices=("development", "exposed"), default="development")
+    cli.add_argument("--workload", action="append", choices=WORKLOAD_NAMES + EXPOSED_NAMES)
     cli.add_argument("--scaling", action="store_true", help="include the existing small input alongside each large case")
     cli.add_argument("--max-allocation-ratio", type=float, help="fail if large current allocation calls exceed this multiple of Rust")
     args = cli.parse_args()
@@ -170,6 +186,12 @@ def main():
     if args.output.exists() or not args.output.parent.is_dir():
         cli.error("output must be a new file in an existing directory")
 
+    names = EXPOSED_NAMES if args.suite == "exposed" else WORKLOAD_NAMES
+    selected = args.workload or names
+    if not set(selected) <= set(names):
+        cli.error("selected workloads must belong to the specified suite")
+    workloads = ROOT / "heldout" / "workloads" / "initial" if args.suite == "exposed" else WORKLOADS
+    cases = exposed_cases(selected) if args.suite == "exposed" else datasets().items()
     compiler = {name: (ROOT / name).read_bytes() for name in COMPILER_FILES}
     result = {
         "schema_version": 1,
@@ -177,8 +199,8 @@ def main():
         "current_revision": capture("git", "rev-parse", "HEAD").strip(),
         "current_compiler_sha256": {name: digest(source) for name, source in compiler.items()},
         "workload_sha256": {
-            f"{name}.{extension}": digest((WORKLOADS / f"{name}.{extension}").read_bytes())
-            for name in args.workload or WORKLOAD_NAMES
+            f"{name}.{extension}": digest((workloads / f"{name}.{extension}").read_bytes())
+            for name in selected
             for extension in ("llm", "py", "rs")
         },
         "host": {
@@ -189,7 +211,7 @@ def main():
             "rustc": capture(args.rustc, "-vV").strip(),
         },
         "method": {
-            "seed": SEED, "stdin": "regular file", "samples": args.repeats, "warmups": 1,
+            "suite": args.suite, "seed": SEED, "stdin": "regular file", "samples": args.repeats, "warmups": 1,
             "allocator_samples": args.allocator_repeats, "rust_flags": RUST_FLAGS,
             "allocation_ratio_limit": args.max_allocation_ratio,
         },
@@ -203,9 +225,9 @@ def main():
         for name, source in compiler.items():
             (current / name).write_bytes(source)
         result["workloads"] = {
-            name: profile_workload(name, fixtures, args, directory, baseline, current)
-            for name, fixtures in datasets().items()
-            if not args.workload or name in args.workload
+            name: profile_workload(name, fixtures, args, directory, baseline, current, workloads)
+            for name, fixtures in cases
+            if name in selected
         }
 
     with args.output.open("x", encoding="utf-8") as output:
