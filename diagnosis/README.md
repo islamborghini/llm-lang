@@ -1,0 +1,68 @@
+# Where the time and tokens go
+
+The reference compiler is [273355e](https://github.com/islamborghini/llm-lang/tree/273355e). This review treats the existing workloads and agent trials as development data. They informed changes to the compiler. Independent tasks have a separate [protocol](../heldout/PROTOCOL.md).
+
+## Three different budgets
+
+### Editing
+
+The [original trial](../trials/results.json) reports file sizes and changed tokens. Here is the change count broken down by task. Each number includes both added and removed tokens, using the same tokenizer and diff algorithm for all languages.
+
+| Change | Python | Rust | llm-lang | Difference from Python |
+| --- | ---: | ---: | ---: | ---: |
+| Count stock items that ever ran short | 27 | 53 | 48 | +21 |
+| Track tickets that reopened | 46 | 47 | 105 | +59 |
+| Preserve outages across maintenance | 83 | 75 | 63 | −20 |
+| Total | 156 | 175 | 216 | +60 |
+
+The ticket change contributed 59 of the 60 **net** extra tokens versus Python. Python's solution used a set to represent open tickets. The follow-up introduced another set for history. The original llm-lang only had string-to-integer maps. Its solution introduced several state codes and changed both the update logic and the final count. The stock and outage differences almost cancel. This is evidence about the actual submitted programs. Different algorithms or naming choices could change those numbers.
+
+A shorter guide alone did little for the submissions. Guide size fell from 795 to 280 tokens in the [follow-up](../trials/compact/results.json), while changed tokens rose from 216 to 223. Each trial had one session per language. Neither file length nor a token diff captures the model's hidden reasoning, prompt cache, retries or bill.
+
+### Check and build latency
+
+On the 19-line word counter, the median call to the already imported Python compiler took **0.321 ms**. Launching the checker as a command took **74 ms**. An empty Python process took **27.5 ms**, and a fresh emit command took **66.5 ms**. Each is a separate observation, with run-to-run noise. The warm call parses, checks and generates Rust in memory. The CLI also starts the interpreter, imports modules, parses arguments, reads files and produces output. Optimizing parsing alone could save very little for this program. The native executable starts independently of Python.
+
+The [original native build measurements](../benchmarks/results/final.json) put the word counter at 310 ms to build through llm-lang versus 218 ms from handwritten Rust. The extra cost includes different generated code as well as the front end. Reuse the built executable for repeated evaluations. A multi-file checker sharing a process would be worth measuring on larger projects.
+
+[Raw feedback samples](feedback.txt) preserve all seven batches and invocation details. Use CPython 3.14.3 and `python3 -m timeit -v` with the indicated batch size. Divide each batch duration by its call count before computing the median.
+
+### Executable speed and the input harness
+
+The [baseline rerun](piped-before.json) reproduced the slowdown on all four large inputs. The word counter took 192.5 ms versus Rust's 146.6 ms. To isolate input delivery, I ran the **same binaries** on the same 11,074,461 bytes, changing only how stdin was connected. Every output matched. Times in this separate nine-run experiment are medians in milliseconds.
+
+| Program | Warm regular file | Python-fed pipe | Difference |
+| --- | ---: | ---: | ---: |
+| llm-lang | 112 | 197 | 85 |
+| Handwritten Rust | 63.1 | 148 | 84.9 |
+| System byte counter | — | 86.8 | — |
+
+CPython's `subprocess.run(input=..., capture_output=True)` used a 512-byte write limit on this Mac. That requires at least 21,630 writes for the word fixture, plus readiness checks. The pipe is a useful end-to-end test, but its common cost compressed the apparent runtime gap from about 1.78× to 1.33×. The byte counter only establishes the scale of transport costs. Subtracting its time from every benchmark would ignore concurrent reading and processing.
+
+[Transport samples](transport.txt) use the large fixture from `benchmarks.datasets.word_frequency(200000)`. To repeat, use the generated fixture's stdin bytes, compile both binaries with `rustc --edition=2021 -O` after emitting Rust for the .llm source, preload the bytes for the pipe runs, and pass a freshly opened binary file as stdin for each file run. The file and pipe series ran in blocks. Treat the difference as approximate.
+
+## Memory behavior of the reference compiler
+
+A fresh process with macOS hardware counters and a separate executable instrumenting Rust's global allocator answer different questions. Resident set size includes mapped pages and runtime overhead. Live requested bytes exclude allocator metadata. Cumulative requested bytes include a resize's new capacity, even if the allocator reused a block. These values cannot be added. [Raw development profiles](../profiling/results/before.json) include small and large inputs.
+
+| Large input | llm-lang allocation + resize calls | Rust calls | llm-lang / Rust retired instructions, millions | llm-lang / Rust peak RSS, decimal MB |
+| --- | ---: | ---: | ---: | ---: |
+| HTTP logs | 39 | 27 | 459 / 235 | 21.2 / 21.2 |
+| CSV revenue | 36 | 26 | 393 / 232 | 8.4 / 8.4 |
+| Word counts | 412,447 | 41 | 1,191 / 601 | 33.2 / 32.3 |
+| Sensor windows | 28 | 23 | 79 / 56 | 2.5 / 2.4 |
+
+- **Word counts.** The reference emits a fresh inner `String` buffer on every outer iteration. It copies tokens into that buffer, looks them up to read a count, then looks them up again to write it. Sorting clones the unique keys, and iterating a named list clones the list again. The allocator counted 212,427 allocations and 200,020 resizes. Short-lived buffers disappear quickly, so this churn coexists with just 27.9 MB peak live heap versus 28.2 MB for Rust. The input and its lowercase copy dominate that peak. In the same case CPython reached about 118 MB RSS, with the whole word list materialized.
+- **HTTP and CSV.** Allocation counts alone would suggest little room for improvement. The compiler already reused field buffers, but still copied the row and stored every field. Handwritten Rust scans slices and consumes only the fields the branch needs. The CPU still has to move bytes and write lengths when a copy fits inside existing capacity.
+- **Sensor windows.** The 32 signed samples carry 256 bytes of payload. The generated ring is a vector, while the reference Rust uses a fixed array. More importantly, both read roughly 1 MB of input into a string before processing. A whole-input read makes peak memory grow with input size even when the algorithm's own state is fixed. Streaming would need to specify when UTF-8 errors, extra reads and side effects become visible.
+
+[Stack samples](stacks.txt) contain the collapsed leaf counts from macOS `sample PID 2 1 -mayDie` on 16 concatenated copies of the word fixture. The baseline included 184 of 1,000 samples in the hash writer, 40 in memory movement and multiple allocator sites. Sampling starts after launch and both executables can finish early. Counts at individual symbols are suggestive, since optimized builds inline much of the loop. No cache-miss or bandwidth counters were collected.
+
+## Two ways a small edit changes the algorithm
+
+The [probe records](probes-before.txt) include each short source and three verified runs after warmup. Build each with `./llm build` and feed a regular file to `/usr/bin/time -l`. For indexed and iterated strings, supply the indicated number of copies of 猫 without a newline. Both programs must print that number. For named and direct iteration use the word fixture, expecting 10,874,461 characters excluding line endings.
+
+1. Naming the list from `lines(read())` raised median RSS from 20.9 to 56.6 MB and instructions from 106 to 542 million. Materializing owned rows accounts for part of the difference. Copying the full list to protect iteration from mutation adds another cost.
+2. A loop using `s[i]` restarts a UTF-8 scan at each index. Increasing input from 4,096 to 16,384 characters raised retired instructions from 35.7 to 326.8 million. Direct character iteration used 18.2 and 30.8 million respectively. The reference also materialized one string per character in that direct loop. Prefer sequential iteration when a numeric position is unnecessary.
+
+These comparisons distinguish CPU work, requested heap storage and resident memory. They cannot establish universal performance or an inherent advantage over Rust, which can express the same code the compiler emits.

@@ -1,0 +1,26 @@
+Apple M1 Pro. CPython 3.14.3, subprocess.run with capture_output=True and timeout=60.
+All outputs verified. warm file, word_frequency large input, same compiled binaries.
+words = llm-lang at 273355e. words-rust = hand-written Rust. Both rustc 1.96.0 -O.
+One call per round, nine repetitions via python3 -m timeit. File reopens words.in each call.
+Pipe supplies the same preloaded bytes through input=. Control runs /usr/bin/wc -c on the pipe.
+
+words file
+raw times: 111 msec, 110 msec, 110 msec, 109 msec, 112 msec, 114 msec, 112 msec, 112 msec, 112 msec
+
+1 loop, best of 9: 109 msec per loop
+words pipe
+raw times: 199 msec, 197 msec, 195 msec, 195 msec, 200 msec, 197 msec, 197 msec, 196 msec, 197 msec
+
+1 loop, best of 9: 195 msec per loop
+words-rust file
+raw times: 63.3 msec, 62.2 msec, 62.5 msec, 63.1 msec, 63.6 msec, 63.1 msec, 61.9 msec, 63.4 msec, 69.3 msec
+
+1 loop, best of 9: 61.9 msec per loop
+words-rust pipe
+raw times: 148 msec, 149 msec, 148 msec, 149 msec, 147 msec, 147 msec, 148 msec, 146 msec, 147 msec
+
+1 loop, best of 9: 146 msec per loop
+wc pipe
+raw times: 92.6 msec, 86.8 msec, 86.3 msec, 87 msec, 87 msec, 86.7 msec, 88.3 msec, 86.1 msec, 86.5 msec
+
+1 loop, best of 9: 86.1 msec per loop
