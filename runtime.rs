@@ -13,6 +13,40 @@ fn ll_lines(value: &str) -> Vec<String> {
     value.lines().map(str::to_owned).collect()
 }
 
+struct LlLineIndex<'a> {
+    text: &'a str,
+    starts: Vec<usize>,
+}
+
+impl<'a> LlLineIndex<'a> {
+    fn len(&self) -> usize {
+        self.starts.len()
+    }
+
+    fn at(&self, index: i64) -> &'a str {
+        let index = llc_index(index, self.len());
+        let end = self.starts.get(index + 1).copied().unwrap_or(self.text.len());
+        let row = &self.text[self.starts[index]..end];
+        if let Some(line) = row.strip_suffix('\n') {
+            line.strip_suffix('\r').unwrap_or(line)
+        } else {
+            row
+        }
+    }
+}
+
+fn ll_line_index(text: &str) -> LlLineIndex<'_> {
+    let starts = if text.is_empty() {
+        Vec::new()
+    } else {
+        std::iter::once(0)
+            .chain(text.match_indices('\n').map(|(i, _)| i + 1))
+            .take_while(|&i| i < text.len())
+            .collect()
+    };
+    LlLineIndex { text, starts }
+}
+
 fn ll_char_slices(value: &str) -> impl Iterator<Item = &str> {
     value.char_indices().map(move |(i, c)| &value[i..i + c.len_utf8()])
 }

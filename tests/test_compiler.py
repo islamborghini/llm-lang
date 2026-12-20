@@ -201,6 +201,32 @@ class CompilerTests(unittest.TestCase):
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn('index 2 out of bounds for length 1', missing.stderr)
 
+    def test_read_only_lines_keep_compact_indexes_and_snapshot_values(self):
+        source = '''
+            text = "first\\r\\né\\nlast\\r"
+            rows = lines(text)
+            text = "changed"
+            print(len(rows))
+            for index in range(len(rows)):
+                print(rows[index])
+            print(len(rows[-1]))
+            count_only = lines("\\n\\r\\n")
+            print(len(count_only))
+            owned = lines("old\\n")
+            owned[0] = "new"
+            print(owned[0])
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertEqual(emitted.count('ll_line_index('), 1)
+        self.assertIn('.lines().count()', emitted)
+        self.assertIn('v_owned = ll_lines(', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '3\nfirst\né\nlast\n5\n2\nnew\n')
+        missing = self.run_program('rows = lines("")\nprint(rows[-1])')
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn('index -1 out of bounds for length 0', missing.stderr)
+
     def test_dictionary_get_add_uses_one_hit_lookup(self):
         source = '''
             def echo(value: int) -> int:

@@ -221,6 +221,8 @@ class Body:
         self.iter_refs = set()
         self.split_buffers = set()
         self.split_indexes = set()
+        self.line_indexes = set()
+        self.line_counts = set()
         self.loop_depth = 0
 
     def compile(self, name, statements, function=None):
@@ -453,6 +455,11 @@ class Body:
     def assign(self, target, node, statements, index, declared=None):
         if isinstance(target, ast.Name):
             expected = declared or self.locals.get(target.id)
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'lines'
+                    and len(node.args) == 1 and not node.keywords and expected in (None, LIST_STR)):
+                projected = self.line_projection(target, node.args[0], statements[index + 1:])
+                if projected is not None:
+                    return projected
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'split'
                     and len(node.args) == 2 and not node.keywords and expected in (None, LIST_STR)
                     and not any(isinstance(use, ast.Name) and use.id == target.id
@@ -475,6 +482,35 @@ class Body:
                 self.error(node, 'assign an expression that produces a value')
             return [f'{self.bind(target, value.kind)} = {value.owned()};']
         return self.write(target, node)
+
+    def line_projection(self, target, argument, following):
+        indexes, lengths = [], []
+        uses = self.name_uses[target.id] - {target}
+        for use in uses:
+            parent = self.parents[use]
+            if isinstance(parent, ast.Subscript) and parent.value is use and isinstance(parent.ctx, ast.Load):
+                indexes.append(parent)
+            elif (isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name)
+                  and parent.func.id == 'len' and parent.args == [use] and not parent.keywords):
+                lengths.append(parent)
+            else:
+                return None
+        scope = {use for statement in following for use in ast.walk(statement) if isinstance(use, ast.Name)}
+        if not uses or not uses <= scope:
+            return None
+        value = self.expr(argument, STR)
+        binding = self.bind(target, LIST_STR)
+        if not indexes:
+            self.line_counts.update(lengths)
+            return [f'let {binding} = ({value.borrowed()}.lines().count() as i64);']
+        self.line_indexes.update(indexes)
+        stable = isinstance(argument, ast.Name) and not any(
+            use.id == argument.id and isinstance(use.ctx, ast.Store) for use in scope
+        )
+        if stable or value.string_literal:
+            return [f'let {binding} = ll_line_index({value.borrowed()});']
+        text = f'llc_text_{binding}'
+        return [f'let {text} = {value.owned()};', f'let {binding} = ll_line_index({text}.as_str());']
 
     def split_projection(self, target, call, following):
         uses = self.name_uses[target.id] - {target}
@@ -624,6 +660,9 @@ class Body:
             return self.compare(node)
         if isinstance(node, ast.Subscript):
             value = self.expr(node.value)
+            if node in self.line_indexes:
+                index = self.expr(node.slice, INT).code
+                return Expr(STR, f'{value.code}.at({index})', True, text_slice=True)
             if node in self.split_indexes:
                 index = self.expr(node.slice, INT).code
                 fields = value.code
@@ -732,6 +771,8 @@ class Body:
             self.arity(node, name, 1)
             value = self.expr(node.args[0])
             if name == 'len':
+                if node in self.line_counts:
+                    return Expr(INT, value.code)
                 if value.kind == STR:
                     return Expr(INT, f'({value.borrowed()}.chars().count() as i64)')
                 if value.kind in (DICT, SET) or value.kind.name == 'list':
