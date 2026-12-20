@@ -66,3 +66,16 @@ The [probe records](probes-before.txt) include each short source and three verif
 2. A loop using `s[i]` restarts a UTF-8 scan at each index. Increasing input from 4,096 to 16,384 characters raised retired instructions from 35.7 to 326.8 million. Direct character iteration used 18.2 and 30.8 million respectively. The reference also materialized one string per character in that direct loop. Prefer sequential iteration when a numeric position is unnecessary.
 
 These comparisons distinguish CPU work, requested heap storage and resident memory. They cannot establish universal performance or an inherent advantage over Rust, which can express the same code the compiler emits.
+
+### Repeating the probes after the loop changes
+
+[Revision e10cea7](https://github.com/islamborghini/llm-lang/commit/e10cea7) borrows an unmodified list while iterating and produces character slices directly. [Identical probe sources and inputs](probes-after.txt) gave the following medians. The indexed case is a control.
+
+| Case | Instructions before → after, millions | RSS before → after, decimal MB |
+| --- | ---: | ---: |
+| Named list, 200,000 rows | 542 → 311 | 56.6 → 38.8 |
+| Direct line loop, 200,000 rows | 106 → 96 | 20.9 → 20.9 |
+| Character iteration, 16,384 characters | 30.8 → 15.3 | 2.08 → 1.41 |
+| Indexed loop, 16,384 characters | 326.8 → 326.9 | 1.51 → 1.54 |
+
+The named list still owns a copy of every row. Borrowing removed the second list, leaving the cost of making the first. The direct line loop avoids both lists, yet still retains the whole input. Character iteration avoids the vector of one-character strings. Random indexing still has a linear scan per access.
