@@ -68,8 +68,8 @@ fn ll_contains(value: &str, part: &str) -> bool {
 
 fn ll_int(value: &str) -> i64 {
     value
-        .trim()
         .parse()
+        .or_else(|_| value.trim().parse())
         .expect("expected a signed 64-bit integer")
 }
 

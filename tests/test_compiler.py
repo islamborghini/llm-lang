@@ -219,6 +219,14 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '7\n1\n-9223372036854775808\n7\n8\n')
 
+    def test_integer_parsing_with_or_without_unicode_whitespace(self):
+        result = self.run_program('print(int("+42"))\nprint(int(" \\t-7\\u2003"))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '42\n-7\n')
+        invalid = self.run_program('print(int(" 9223372036854775808 "))')
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn('expected a signed 64-bit integer', invalid.stderr)
+
     def test_cli_outline_can_locate_bodies_with_type_errors(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'program.llm'
