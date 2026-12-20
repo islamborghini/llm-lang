@@ -13,6 +13,10 @@ fn ll_lines(value: &str) -> Vec<String> {
     value.lines().map(str::to_owned).collect()
 }
 
+fn ll_char_slices(value: &str) -> impl Iterator<Item = &str> {
+    value.char_indices().map(move |(i, c)| &value[i..i + c.len_utf8()])
+}
+
 fn ll_split(value: &str, separator: &str) -> Vec<String> {
     ll_split_parts(value, separator).map(str::to_owned).collect()
 }

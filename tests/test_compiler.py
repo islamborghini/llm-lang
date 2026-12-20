@@ -128,6 +128,30 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '\na\n\n\néa\n\n')
 
+    def test_collection_iteration_borrows_only_without_mutation(self):
+        source = '''
+            table = [["first"], ["second"]]
+            for entry in table:
+                print(entry[0])
+            nums = [[1], [2]]
+            for original in nums:
+                nums[1].append(3)
+                print(len(original))
+            text = "é🙂"
+            character = "?"
+            for character in text:
+                text = "changed"
+                print(character)
+            print(character)
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertIn('(v_table).iter()', emitted)
+        self.assertIn('(v_nums).clone()', emitted)
+        self.assertNotIn('.collect::<Vec<_>>()', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'first\nsecond\n1\n1\né\n🙂\n🙂\n')
+
     def test_reused_split_buffers_and_dictionary_keys(self):
         result = self.run_program('''
             source = "a,b"
