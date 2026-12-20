@@ -1,0 +1,147 @@
+{
+  "language": "llm",
+  "task": "tickets",
+  "initial": {
+    "source": "trials/llm/initial/tickets.llm",
+    "size": {
+      "bytes": 204,
+      "tokens": 54
+    },
+    "build": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cases": [
+      {
+        "name": "empty",
+        "stdin": "",
+        "expected_stdout": "0\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "duplicate events",
+        "stdin": "a,open\na,open\nx,close\na,close\na,close\n",
+        "expected_stdout": "0\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "interleaved events",
+        "stdin": "a,open\nb,open\na,close\nc,open\nb,close\nb,open",
+        "expected_stdout": "2\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "2\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "literal ticket IDs",
+        "stdin": "01,open\n1,open\n001,close\n",
+        "expected_stdout": "2\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "2\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "multiple open tickets",
+        "stdin": "a,open\nb,open\nc,open\n",
+        "expected_stdout": "3\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        }
+      }
+    ]
+  },
+  "edited": {
+    "source": "trials/llm/edited/tickets.llm",
+    "size": {
+      "bytes": 459,
+      "tokens": 113
+    },
+    "build": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cases": [
+      {
+        "name": "empty",
+        "stdin": "",
+        "expected_stdout": "0\n0\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "0\n0\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "repeated reopening",
+        "stdin": "a,open\na,close\na,open\na,close\na,open",
+        "expected_stdout": "1\n2\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "1\n2\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "close before first open",
+        "stdin": "a,close\nb,open\nb,close\na,open\nb,open\na,close\nb,open\n",
+        "expected_stdout": "1\n1\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "1\n1\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "reopened then closed",
+        "stdin": "a,open\na,close\na,close\na,open\na,close\n",
+        "expected_stdout": "0\n1\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "0\n1\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "per-ticket history",
+        "stdin": "a,open\na,close\nb,open\na,open\nb,close\nb,open\n",
+        "expected_stdout": "2\n2\n",
+        "status": "pass",
+        "actual": {
+          "exit_code": 0,
+          "stdout": "2\n2\n",
+          "stderr": ""
+        }
+      }
+    ]
+  },
+  "token_edit": {
+    "removed": 9,
+    "added": 68,
+    "total": 77
+  }
+}

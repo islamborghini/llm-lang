@@ -79,3 +79,9 @@ These comparisons distinguish CPU work, requested heap storage and resident memo
 | Indexed loop, 16,384 characters | 326.8 → 326.9 | 1.51 → 1.54 |
 
 The named list still owns a copy of every row. Borrowing removed the second list, leaving the cost of making the first. The direct line loop avoids both lists, yet still retains the whole input. Character iteration avoids the vector of one-character strings. Random indexing still has a linear scan per access.
+
+### What a language change bought on the ticket task
+
+The compiler now supports [string sets](../docs/sets.md). An illustrative rewrite passed all ten original ticket cases. The initial program fell from 85 to 54 tokens, the edited program from 154 to 113, and the edit from 105 to 77 changed tokens. Python and Rust both required 46 changed tokens on the original trial. The feature closed some of the gap. It did not eliminate it.
+
+For this [development replay](tickets/replay.json), a disposable checkout at `0d329cd` copied [initial.llm](tickets/initial.llm) and [edited.llm](tickets/edited.llm) over the two corresponding `trials/llm/<stage>/tickets.llm` paths. The JSON is the ticket submission extracted from `trials/check.py` with tiktoken 0.12.0. The source paths in that output refer to the disposable checkout. The original trial files and tokenizer are unchanged. The rewrite used known requirements and is excluded from the blind comparison.
