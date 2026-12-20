@@ -89,6 +89,14 @@ fn llc_set(map: &mut std::collections::HashMap<String, i64>, key: std::borrow::C
         map.insert(key.into_owned(), value);
     }
 }
+
+fn llc_add_entry(map: &mut std::collections::HashMap<String, i64>, key: &str, default: i64, delta: i64) {
+    if let Some(entry) = map.get_mut(key) {
+        *entry = entry.wrapping_add(delta);
+    } else {
+        map.insert(key.to_owned(), default.wrapping_add(delta));
+    }
+}
 '''
 
 
@@ -403,6 +411,10 @@ class Body:
     def write(self, target, node, operator=None):
         setup, existing, mutable, key = self.address(target)
         if operator is None:
+            if key and isinstance(target.value, ast.Name):
+                fused = self.get_add(target, node, mutable)
+                if fused is not None:
+                    return [fused]
             value = self.expr(node, existing.kind)
             lines = [f'let llc_value = {value.owned()};', *setup]
         else:
@@ -410,6 +422,21 @@ class Body:
             lines = [*setup, f'let llc_value = {value.owned()};']
         lines.append(f'llc_set(&mut ({mutable}), {key}, llc_value);' if key else f'({mutable}) = llc_value;')
         return ['{ ' + ' '.join(lines) + ' }']
+
+    def get_add(self, target, node, mutable):
+        match node:
+            case ast.BinOp(
+                left=ast.Call(func=ast.Name(id='get'), args=[ast.Name(id=source), key, default], keywords=[]),
+                op=ast.Add(), right=delta,
+            ):
+                if (source == target.value.id and isinstance(key, (ast.Name, ast.Constant))
+                        and ast.dump(key) == ast.dump(target.slice)):
+                    key = self.expr(key, STR).borrowed()
+                    default = self.expr(default, INT).code
+                    delta = self.expr(delta, INT).code
+                    return (f'{{ let llc_default = {default}; let llc_delta = {delta}; '
+                            f'llc_add_entry(&mut {mutable}, {key}, llc_default, llc_delta); }}')
+        return None
 
     def address(self, target):
         """Compute each index once, giving both a read and a mutation of that location."""

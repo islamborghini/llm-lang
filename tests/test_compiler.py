@@ -136,6 +136,28 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '1\nb\nl\n3\n7\n')
 
+    def test_dictionary_get_add_uses_one_hit_lookup(self):
+        source = '''
+            def echo(value: int) -> int:
+                print(value)
+                return value
+
+            counts = {"x": 9223372036854775807}
+            key = "x"
+            counts[key] = get(counts, key, echo(7)) + echo(1)
+            print(counts["x"])
+            counts["y"] = get(counts, "y", 3) + 4
+            counts["z"] = get(counts, "y", 0) + 1
+            print(counts["y"])
+            print(counts["z"])
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertEqual(emitted.count('llc_add_entry('), 2)
+        self.assertEqual(emitted.count('ll_get('), 1)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '7\n1\n-9223372036854775808\n7\n8\n')
+
     def test_cli_outline_can_locate_bodies_with_type_errors(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'program.llm'
