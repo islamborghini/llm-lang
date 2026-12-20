@@ -85,3 +85,41 @@ The named list still owns a copy of every row. Borrowing removed the second list
 The compiler now supports [string sets](../docs/sets.md). An illustrative rewrite passed all ten original ticket cases. The initial program fell from 85 to 54 tokens, the edited program from 154 to 113, and the edit from 105 to 77 changed tokens. Python and Rust both required 46 changed tokens on the original trial. The feature closed some of the gap. It did not eliminate it.
 
 For this [development replay](tickets/replay.json), a disposable checkout at `0d329cd` copied [initial.llm](tickets/initial.llm) and [edited.llm](tickets/edited.llm) over the two corresponding `trials/llm/<stage>/tickets.llm` paths. The JSON is the ticket submission extracted from `trials/check.py` with tiktoken 0.12.0. The source paths in that output refer to the disposable checkout. The original trial files and tokenizer are unchanged. The rewrite used known requirements and is excluded from the blind comparison.
+
+## What changed in the first freeze
+
+The [paired development measurements](../profiling/results/ablations.json) isolate individual changes. The [full profile](../profiling/results/after.json) alternates between the reference compiler, the optimized compiler, handwritten Rust and CPython. All figures in this table use that same full, file-fed run on the large inputs. Times include the timing wrapper. Counts are rounded to millions of instructions.
+
+| Workload | Reference → optimized instructions | Rust instructions | Reference → optimized wall ms | Rust wall ms |
+| --- | ---: | ---: | ---: | ---: |
+| HTTP | 459 → 197 | 235 | 51.6 → 32.1 | 33.4 |
+| Revenue | 396 → 168 | 233 | 55.3 → 31.6 | 44.7 |
+| Words | 1,196 → 526 | 605 | 126.8 → 55.8 | 84.0 |
+| Sensors | 79 → 55 | 56 | 12.0 → 9.7 | 9.6 |
+
+- The compiler borrows read-only rows and words. A matching dictionary read plus addition and write can share a lookup on a hit. This preserves default evaluation and overflow behavior. On the word fixture the first change removed most of the heap churn. The lookup change provided a larger time saving. Allocator calls are not equally costly.
+- Read-only split results with fixed small indices can borrow slices into the row. This avoids populating an owned list of fields. An ASCII delimiter can be located byte by byte without cutting a UTF-8 code point. Integer parsing first tries the original value, then falls back to trimming whitespace.
+- An owned ASCII temporary can be lowercased in place. The isolated measurement cut peak live heap on the word workload from 27.9 MB to 17.2 MB. [Repeat stack sampling](stacks-after.txt) showed no allocator symbol above the five-sample display threshold. The program still allocated memory.
+
+The word counter went from 412,447 allocation and resize calls to 8,310, a 98% reduction. Rust still needed only 41 calls. **The original 2× allocation-count check still fails.** The archived profile used a relaxed exploratory threshold of 250×. Its successful process exit does not satisfy the original check. See the [measurement notes](../profiling/measurement.md) for the command and counter definitions.
+
+### Transport check
+
+Running the original harness from each clean checkout with `python3 benchmarks/run.py --repeats 5 --build-repeats 1 --output NEW_FILE` reproduced the direction of the speedups. All 18 cases passed. Because the [before](piped-before.json) and [after](piped-after.json) files were collected separately, compare the same-run Rust column as well. These are development workloads. Their measurements provided feedback during optimization.
+
+| Large input | Reference ms | Rust in reference run | Optimized ms | Rust in optimized run |
+| --- | ---: | ---: | ---: | ---: |
+| HTTP | 135.34 | 117.31 | 116.74 | 117.70 |
+| Revenue | 93.38 | 81.35 | 83.97 | 85.49 |
+| Words | 192.51 | 146.60 | 135.93 | 147.39 |
+| Sensors | 17.16 | 15.08 | 15.25 | 15.51 |
+
+### Why the gains did not transfer evenly
+
+The [first sealed test](../heldout/README.md) used revision `6d0114a`. It won the interval merge against both baselines. The other three tasks exposed costs absent from the development set.
+
+- **Tariffs** materialized 908,193 input lines for 8,192 tiers and 900,000 shipments. The frozen compiler allocated a vector of owned strings, then used a manual binary search for each shipment. Rust read slices and used `partition_point`. The llm-lang program needed 56.5 MB peak RSS versus Rust's 7.2 MB. Python used `bisect_right` and expressed the initial task in 85 tokens versus 154 for llm-lang.
+- **Flood mapping** combines parsing with a traversal sensitive to data layout. The padded grid has 1,178,525 cells. An eight-byte integer representation requires about 9.4 MB of payload before accounting for capacity and the queue. Handwritten Rust stores each cell in a byte. Its queue retains capacity across components. The frozen compiler recreated a list for each region.
+- **Trace analysis** borrowed split fields but turned a field back into an owned string as soon as it was assigned to a named local. A short lifetime can produce substantial allocation traffic without a large peak.
+
+The sealed suite compared programs as written, including different library operations and representations. The results do not isolate the compiler from those choices. It became development data the moment its outcomes informed additional changes. Subsequent measurements on these four tasks are regression measurements.
