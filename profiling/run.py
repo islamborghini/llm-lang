@@ -32,6 +32,7 @@ ALLOC_METRICS = (
     "peak_live_bytes", "final_live_bytes",
 )
 COMPILER_FILES = ("llm", "llm_compiler.py", "runtime.rs")
+WORKLOAD_NAMES = ("http_logs", "csv_revenue", "word_frequency", "sensor_windows")
 
 
 def capture(*command, text=True):
@@ -92,13 +93,13 @@ def measure(command, fixture, stdin_path, label, allocator=False):
     return {**metrics, "stderr": stderr}
 
 
-def profile_workload(name, fixtures, args, directory, baseline):
+def profile_workload(name, fixtures, args, directory, baseline, current):
     plain = {}
     instrumented = {}
     allocator = Path(__file__).with_name("allocator.rs").read_text(encoding="utf-8")
     for language, source in (
         ("baseline", capture(sys.executable, baseline / "llm", "emit", WORKLOADS / f"{name}.llm")),
-        ("current", capture(sys.executable, ROOT / "llm", "emit", WORKLOADS / f"{name}.llm")),
+        ("current", capture(sys.executable, current / "llm", "emit", WORKLOADS / f"{name}.llm")),
         ("rust", (WORKLOADS / f"{name}.rs").read_text(encoding="utf-8")),
     ):
         binary = directory / f"{name}_{language}"
@@ -154,7 +155,7 @@ def main():
     cli.add_argument("--allocator-repeats", type=int, default=3, help="separate allocator-counter samples")
     cli.add_argument("--python", default="/opt/homebrew/bin/python3")
     cli.add_argument("--rustc", default=Path.home() / ".cargo/bin/rustc")
-    cli.add_argument("--workload", action="append", choices=("http_logs", "csv_revenue", "word_frequency", "sensor_windows"))
+    cli.add_argument("--workload", action="append", choices=WORKLOAD_NAMES)
     cli.add_argument("--scaling", action="store_true", help="include the existing small input alongside each large case")
     cli.add_argument("--max-allocation-ratio", type=float, help="fail if large current allocation calls exceed this multiple of Rust")
     args = cli.parse_args()
@@ -169,11 +170,17 @@ def main():
     if args.output.exists() or not args.output.parent.is_dir():
         cli.error("output must be a new file in an existing directory")
 
+    compiler = {name: (ROOT / name).read_bytes() for name in COMPILER_FILES}
     result = {
         "schema_version": 1,
         "started_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "current_revision": capture("git", "rev-parse", "HEAD").strip(),
-        "current_compiler_sha256": {name: digest((ROOT / name).read_bytes()) for name in COMPILER_FILES},
+        "current_compiler_sha256": {name: digest(source) for name, source in compiler.items()},
+        "workload_sha256": {
+            f"{name}.{extension}": digest((WORKLOADS / f"{name}.{extension}").read_bytes())
+            for name in args.workload or WORKLOAD_NAMES
+            for extension in ("llm", "py", "rs")
+        },
         "host": {
             "platform": platform.platform(),
             "processor": capture("sysctl", "-n", "machdep.cpu.brand_string").strip(),
@@ -191,8 +198,12 @@ def main():
         directory = Path(scratch)
         baseline = directory / "baseline"
         result["baseline_revision"] = prepare_baseline(args.baseline, baseline)
+        current = directory / "current"
+        current.mkdir()
+        for name, source in compiler.items():
+            (current / name).write_bytes(source)
         result["workloads"] = {
-            name: profile_workload(name, fixtures, args, directory, baseline)
+            name: profile_workload(name, fixtures, args, directory, baseline, current)
             for name, fixtures in datasets().items()
             if not args.workload or name in args.workload
         }
