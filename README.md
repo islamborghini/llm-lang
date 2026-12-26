@@ -50,7 +50,16 @@ The [performance diagnosis](diagnosis/README.md) traces source edits, compiler s
 
 ### Held-out workloads
 
-The [first sealed evaluation](heldout/README.md) tested revision `6d0114a` on four tasks and their follow-up edits. All 2,744 invocations produced the expected output. On the four large initial tasks, llm-lang ran 5.80× as fast as CPython and 0.60× as fast as handwritten Rust. Those workloads became regression tests once we used their results to improve the compiler.
+**llm-lang beat CPython on all eight initial large tasks. Handwritten Rust was faster overall in both evaluations.** Each suite tested four different tasks with a follow-up edit for each. All measured runs and warmups matched the expected output.
+
+| Evaluation | Compiler | Correct invocations | Speed vs CPython | Speed vs Rust | Wins / ties / losses vs Rust |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [First](heldout/README.md) | `6d0114a` | 2,744 / 2,744 | 5.795× | 0.598× | 1 / 0 / 3 |
+| [Final](heldout2/README.md) | `ebd5ab3` | 2,640 / 2,640 | 5.366× | 0.597× | 1 / 1 / 2 |
+
+Speed is the geometric mean of comparator time divided by llm-lang time, using median wall times for the four initial large inputs on one Apple M1 Pro. A ratio above 1.05 counts as a win. Build times are separate. The [first suite replay](diagnosis/README.md#replaying-the-exposed-programs) showed a 1.45× speedup after optimization. The [final comparison](heldout2/results.json) measured both compiler revisions on fresh tasks and found a 1.006× speedup, within the tie range.
+
+The final suite used 764 initial source tokens and 212 tokens added or removed for llm-lang, compared with 607 and 175 for Python and 988 and 277 for Rust. These are counts for matched implementations. The separate writing trial below measures independently submitted programs.
 
 ### Original writing and editing trial
 

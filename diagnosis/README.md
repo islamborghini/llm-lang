@@ -152,3 +152,15 @@ A [repeat of the 2× check](../profiling/results/word-gate.json) at `ebd5ab3` ex
 ## Final evaluation boundary
 
 The [second protocol](../heldout2/PROTOCOL.md) was published at `8a67e9d` with all new tasks still sealed. The selected compiler is `ebd5ab35b9179159f3ffe43ecd11d92ac141727c` against `6d0114ac373331d9ff8dbf34ffc0a93db0a5a9b1`. This fixes the choice before revealing the suite. The revised compiler passed 18 unit and four integration tests, the original 18 development cases and all 50 initial and edited first-suite answers in a clean checkout. Both writing-trial replays reproduced the archived grading files byte for byte. The [portability check](../docs/portability.md) executed the WASI example and produced an Android ARM64 object. It did not link or run an Android application.
+
+### What transferred to new tasks
+
+On the [four fresh workloads](../heldout2/README.md), all 2,640 checks passed. Each large initial case was a tie against the previous compiler within the registered 5% band. The geometric mean was 1.006× the previous compiler's speed. The [raw results](../heldout2/results.json) give 5.366× versus CPython and 0.597× versus Rust. With piped input the corresponding figures were 5.321× and 0.601×. The remaining gap to Rust persists across transports.
+
+The transfer result is consistent with the source. All four programs iterate over `lines(read())` directly, so none builds the named row index that helped tariffs. None resets a one-item queue in a loop. The revised compiler can borrow the prefix or template variable name as a local, but those assignments occur while loading definitions. Most rows are queries. A large improvement in one language construct can leave most of a different program unchanged.
+
+The production task illustrates three different meanings of efficiency.
+
+- **Execution.** The program computed the minimum cost across 1.1 million batches in 36.54 ms versus 46.32 ms for Rust. Its two state variables use constant space, but both programs read the full input.
+- **Build and run.** Median native build time was 341.25 ms versus 199.62 ms for Rust. The build difference of 141.63 ms divided by a saving of 9.78 ms per large execution gives about 15 runs to recover that extra build time. This estimate combines separate medians and assumes reuse of the binary. Running `./llm run` repeatedly pays to recompile every time.
+- **Editing.** Breaking ties by switch count changed 135 tokens in [llm-lang](../heldout2/workloads/edited/production_plan.llm), 116 in [Python](../heldout2/workloads/edited/production_plan.py) and 155 in Rust. Python can take the minimum of pairs. The llm-lang program spells out the comparisons and updates each scalar separately. This edit accounted for 19 of the 37 extra changed tokens versus Python across the final suite. All four edits together changed 212 tokens in llm-lang, 175 in Python and 277 in Rust. These differences do not establish a reduction in model usage or editing time.
