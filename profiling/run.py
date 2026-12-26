@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
+from importlib import import_module
 import json
 from math import isfinite
 from pathlib import Path
@@ -35,6 +36,11 @@ ALLOC_METRICS = (
 COMPILER_FILES = ("llm", "llm_compiler.py", "runtime.rs")
 WORKLOAD_NAMES = ("http_logs", "csv_revenue", "word_frequency", "sensor_windows")
 EXPOSED_NAMES = ("maintenance", "flood_map", "trace_spans", "tariffs")
+EXPOSED2_NAMES = ("production_plan", "parcel_prefix", "template_expansion", "sparse_rank")
+EXPOSED_SUITES = {
+    "exposed": ("heldout", EXPOSED_NAMES),
+    "exposed2": ("heldout2", EXPOSED2_NAMES),
+}
 
 
 def capture(*command, text=True):
@@ -149,10 +155,8 @@ def profile_workload(name, fixtures, args, directory, baseline, current, workloa
     return cases
 
 
-def exposed_cases(names):
-    from heldout.datasets import datasets as generate
-
-    locked = json.loads((ROOT / "heldout" / "FIXTURES.json").read_bytes())
+def exposed_cases(names, suite_root, generate):
+    locked = json.loads((suite_root / "FIXTURES.json").read_bytes())
     for name, cases in generate():
         if name in names:
             for label, fixture in cases.items():
@@ -170,8 +174,8 @@ def main():
     cli.add_argument("--allocator-repeats", type=int, default=3, help="separate allocator-counter samples")
     cli.add_argument("--python", default="/opt/homebrew/bin/python3")
     cli.add_argument("--rustc", default=Path.home() / ".cargo/bin/rustc")
-    cli.add_argument("--suite", choices=("development", "exposed"), default="development")
-    cli.add_argument("--workload", action="append", choices=WORKLOAD_NAMES + EXPOSED_NAMES)
+    cli.add_argument("--suite", choices=("development", *EXPOSED_SUITES), default="development")
+    cli.add_argument("--workload", action="append", choices=WORKLOAD_NAMES + EXPOSED_NAMES + EXPOSED2_NAMES)
     cli.add_argument("--scaling", action="store_true", help="include the existing small input alongside each large case")
     cli.add_argument("--max-allocation-ratio", type=float, help="fail if large current allocation calls exceed this multiple of Rust")
     args = cli.parse_args()
@@ -186,12 +190,18 @@ def main():
     if args.output.exists() or not args.output.parent.is_dir():
         cli.error("output must be a new file in an existing directory")
 
-    names = EXPOSED_NAMES if args.suite == "exposed" else WORKLOAD_NAMES
+    suite, names = EXPOSED_SUITES.get(args.suite, (None, WORKLOAD_NAMES))
     selected = args.workload or names
     if not set(selected) <= set(names):
         cli.error("selected workloads must belong to the specified suite")
-    workloads = ROOT / "heldout" / "workloads" / "initial" if args.suite == "exposed" else WORKLOADS
-    cases = exposed_cases(selected) if args.suite == "exposed" else datasets().items()
+    if suite:
+        generator = import_module(f"{suite}.datasets")
+        suite_root = ROOT / suite
+        workloads = suite_root / "workloads" / "initial"
+        cases = exposed_cases(selected, suite_root, generator.datasets)
+        seed = generator.SEED
+    else:
+        workloads, cases, seed = WORKLOADS, datasets().items(), SEED
     compiler = {name: (ROOT / name).read_bytes() for name in COMPILER_FILES}
     result = {
         "schema_version": 1,
@@ -211,7 +221,7 @@ def main():
             "rustc": capture(args.rustc, "-vV").strip(),
         },
         "method": {
-            "suite": args.suite, "seed": SEED, "stdin": "regular file", "samples": args.repeats, "warmups": 1,
+            "suite": args.suite, "seed": seed, "stdin": "regular file", "samples": args.repeats, "warmups": 1,
             "allocator_samples": args.allocator_repeats, "rust_flags": RUST_FLAGS,
             "allocation_ratio_limit": args.max_allocation_ratio,
         },
