@@ -248,6 +248,23 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '🙂\n0\n,\né\n🙂\n')
 
+    def test_singleton_list_reuses_capacity_and_evaluates_first(self):
+        source = '''
+            current = ["a"]
+            for index in range(3):
+                snapshot = current
+                current = [current[0] + "b"]
+                current.append(str(index))
+                print(snapshot[0])
+            print(current[0])
+            print(current[1])
+        '''
+        emitted = compile_source(textwrap.dedent(source)).split('fn main()')[1]
+        self.assertIn('v_current.clear();', emitted)
+        result = self.run_program(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'a\nab\nabb\nabbb\n2\n')
+
     def test_dictionary_get_add_uses_one_hit_lookup(self):
         source = '''
             def echo(value: int) -> int:

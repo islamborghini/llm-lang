@@ -220,7 +220,7 @@ class Body:
         self.text_slices = set()
         self.slice_uses = set()
         self.iter_refs = set()
-        self.split_buffers = set()
+        self.list_buffers = set()
         self.split_indexes = set()
         self.line_indexes = set()
         self.line_counts = set()
@@ -242,7 +242,7 @@ class Body:
         declarations = []
         for key, kind in self.locals.items():
             if key not in self.params:
-                initializer = ' = Vec::new()' if key in self.split_buffers else ''
+                initializer = ' = Vec::new()' if key in self.list_buffers else ''
                 declarations.append(f'let mut {rust_name("v", key)}: {kind.rust}{initializer};')
         return self.braces(f'fn {name}({params}){result}', declarations + body)
 
@@ -482,8 +482,16 @@ class Body:
                     else:
                         iterator = self.split_iterator(text, separator, literal)
                     return [f'let {binding} = ll_split_fields::<{field_count}>({iterator});']
-                self.split_buffers.add(target.id)
+                self.list_buffers.add(target.id)
                 return [f'll_split_into(&mut {binding}, {text}, {separator});']
+            if (self.loop_depth and isinstance(node, ast.List) and len(node.elts) == 1
+                    and (expected is None or expected.name == 'list')):
+                item = self.expr(node.elts[0], expected.item if expected else None)
+                if item.kind == UNIT:
+                    self.error(node.elts[0], 'list elements must produce values')
+                binding = self.bind(target, Type('list', item.kind))
+                self.list_buffers.add(target.id)
+                return [f'{{ let llc_item = {item.owned()}; {binding}.clear(); {binding}.push(llc_item); }}']
             value = self.expr(node, expected)
             if value.kind == UNIT:
                 self.error(node, 'assign an expression that produces a value')
