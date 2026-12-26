@@ -49,3 +49,17 @@ Compact line indexes eliminated one allocation per materialized row. The tariffs
 python3 profiling/run.py --suite exposed2 --baseline 6d0114a --scaling \
     --repeats 5 --output /tmp/llm-exposed2-profile.json
 ```
+
+### Parcel prefix source control
+
+The [control source](controls/parcel_prefix.llm) replaces the two indexed digit scans with direct character iteration. Its exact stdout matched all six locked initial fixtures on the frozen compiler. The [control profile](controls/parcel_prefix.json) records those fixture hashes and the raw small and large samples. Its `current` column uses the same frozen compiler as the original post-reveal profile. The median for the large case fell from 177.09 ms to 63.04 ms, instructions from 2.03 billion to 420 million, and allocation and reallocation calls from 3,560,472 to 59. These are separate profiling runs. Peak live requested heap was about 14.16 MB in both runs.
+
+Run the control in a disposable clone from a checkout that contains the archived control source.
+
+```sh
+parcel_control=$(mktemp -d)
+git clone --quiet --local . "$parcel_control/repo"
+cp profiling/controls/parcel_prefix.llm "$parcel_control/repo/heldout2/workloads/initial/parcel_prefix.llm"
+python3 "$parcel_control/repo/profiling/run.py" --suite exposed2 --baseline 6d0114a \
+    --scaling --repeats 5 --workload parcel_prefix --output "$parcel_control/control.json"
+```
