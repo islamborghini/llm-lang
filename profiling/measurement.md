@@ -40,3 +40,12 @@ The exposed before run used five timed samples per workload and fixture size. Th
 | Tariffs | 127.92 | 62.62 | 39.06 | 391.10 | 908,266 → 69 |
 
 Compact line indexes eliminated one allocation per materialized row. The tariffs case fell from 56.56 MB to 14.71 MB peak RSS, with 900,000 indexed shipment rows still going through bounds-checked line access. Borrowed aliases removed nearly all trace-span string allocations. Singleton list capacity reuse removed the recurring flood-map queue allocations. Flood map's peak RSS fell from 24.46 MB to 21.77 MB while peak live requested heap rose from 19.19 MB to 21.02 MB because input backing storage and reusable capacity are retained. The handwritten Rust version uses one-byte grid elements and the language's `int` values use eight bytes. Rust remains faster overall on these four cases by a factor of 1.12.
+
+## Second revealed suite
+
+[Post-reveal counters](results/exposed2.json) cover the second suite's unchanged initial programs. The run uses the locked inputs and outputs generated with seed `20261226` and compares the final compiler with `6d0114a`. It follows the regular-file method above with five timed samples after one warmup and three separate allocator samples. The blind results use the sealed suite's own runner and protocol.
+
+```sh
+python3 profiling/run.py --suite exposed2 --baseline 6d0114a --scaling \
+    --repeats 5 --output /tmp/llm-exposed2-profile.json
+```
