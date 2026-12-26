@@ -20,3 +20,23 @@ The original word program used 3,898 allocation or reallocation calls on 800 row
 python3 profiling/run.py --workload word_frequency --scaling --repeats 2 \
     --allocator-repeats 1 --max-allocation-ratio 2 --output /tmp/llm-word-gate.json
 ```
+
+## Exposed regression cases
+
+After the first blind evaluation locked at compiler `6d0114a`, its four initial programs became development inputs. [Before](results/exposed-before.json) reproduces their allocation and instruction costs at the freeze. [After](results/exposed-after.json) compares the revised compiler with the freeze in the same run. The profiler reads the unchanged initial program sources and independently generated fixtures. It verifies input and expected-output digests against the original lock, then checks each measured program's stdout byte for byte. The revised measurements are post-reveal regression evidence.
+
+```sh
+python3 profiling/run.py --suite exposed --baseline 6d0114a --scaling \
+    --repeats 7 --output /tmp/llm-exposed-profile.json
+```
+
+The exposed before run used five timed samples per workload and fixture size. The exposed after run used seven. Both include one warmup and three separately instrumented allocator runs per Rust-based implementation. The original blind protocol also measured pipe input, build times, and follow-up edits. This profiler measures file input on the initial small and large cases.
+
+| Large workload | Freeze (ms) | Revised (ms) | Rust (ms) | Python (ms) | Freeze → revised allocation and reallocation calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Maintenance | 47.98 | 47.37 | 55.64 | 406.47 | 27 → 27 |
+| Flood map | 37.51 | 28.93 | 19.51 | 295.10 | 125,154 → 66 |
+| Trace spans | 75.52 | 46.32 | 59.07 | 361.51 | 800,029 → 29 |
+| Tariffs | 127.92 | 62.62 | 39.06 | 391.10 | 908,266 → 69 |
+
+Compact line indexes eliminated one allocation per materialized row. The tariffs case fell from 56.56 MB to 14.71 MB peak RSS, with 900,000 indexed shipment rows still going through bounds-checked line access. Borrowed aliases removed nearly all trace-span string allocations. Singleton list capacity reuse removed the recurring flood-map queue allocations. Flood map's peak RSS fell from 24.46 MB to 21.77 MB while peak live requested heap rose from 19.19 MB to 21.02 MB because input backing storage and reusable capacity are retained. The handwritten Rust version uses one-byte grid elements and the language's `int` values use eight bytes. Rust remains faster overall on these four cases by a factor of 1.12.
