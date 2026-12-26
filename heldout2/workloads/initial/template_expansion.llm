@@ -1,0 +1,28 @@
+lengths: dict[str, int] = {}
+remaining = -1
+written = 0
+undefined = 0
+for row in lines(read()):
+    if remaining < 0:
+        remaining = int(row)
+    elif remaining > 0:
+        fields = split(row, " ")
+        name = fields[0]
+        lengths[name] = len(row) - len(name) - 1
+        remaining -= 1
+    else:
+        literal = True
+        length = 0
+        for part in split(row, "|"):
+            if literal:
+                length += len(part)
+            else:
+                value = get(lengths, part, -1)
+                if value < 0:
+                    undefined += 1
+                else:
+                    length += value
+            literal = not literal
+        written += length
+print(written)
+print(undefined)

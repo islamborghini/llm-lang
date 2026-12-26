@@ -1,0 +1,38 @@
+digits = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+rates = [-1]
+remaining = -1
+total = 0
+matched = 0
+for row in lines(read()):
+    if remaining < 0:
+        remaining = int(row)
+    elif remaining > 0:
+        fields = split(row, " ")
+        prefix = fields[0]
+        node = 0
+        for i in range(len(prefix)):
+            slot = 10 * node + int(prefix[i])
+            child = digits[slot]
+            if child == 0:
+                child = len(rates)
+                digits[slot] = child
+                rates.append(-1)
+                for j in range(10):
+                    digits.append(0)
+            node = child
+        rates[node] = int(fields[1])
+        remaining -= 1
+    else:
+        node = 0
+        rate = -1
+        for i in range(len(row)):
+            node = digits[10 * node + int(row[i])]
+            if node == 0:
+                break
+            if rates[node] >= 0:
+                rate = rates[node]
+        if rate >= 0:
+            total += rate
+            matched += 1
+print(total)
+print(matched)

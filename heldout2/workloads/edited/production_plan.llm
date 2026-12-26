@@ -1,0 +1,30 @@
+switch = -1
+cost_a = 0
+cost_b = 0
+changes_a = 0
+changes_b = 0
+for row in lines(read()):
+    if switch < 0:
+        switch = int(row)
+        continue
+    fields = split(row, " ")
+    next_a = cost_a
+    next_b = cost_b
+    next_changes_a = changes_a
+    next_changes_b = changes_b
+    if cost_b + switch < cost_a or (cost_b + switch == cost_a and changes_b + 1 < changes_a):
+        next_a = cost_b + switch
+        next_changes_a = changes_b + 1
+    if cost_a + switch < cost_b or (cost_a + switch == cost_b and changes_a + 1 < changes_b):
+        next_b = cost_a + switch
+        next_changes_b = changes_a + 1
+    cost_a = next_a + int(fields[0])
+    cost_b = next_b + int(fields[1])
+    changes_a = next_changes_a
+    changes_b = next_changes_b
+if cost_a < cost_b or (cost_a == cost_b and changes_a <= changes_b):
+    print(cost_a)
+    print(changes_a)
+else:
+    print(cost_b)
+    print(changes_b)

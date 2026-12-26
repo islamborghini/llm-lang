@@ -1,0 +1,20 @@
+switch = -1
+cost_a = 0
+cost_b = 0
+for row in lines(read()):
+    if switch < 0:
+        switch = int(row)
+        continue
+    fields = split(row, " ")
+    next_a = cost_a
+    next_b = cost_b
+    if cost_b + switch < cost_a:
+        next_a = cost_b + switch
+    if cost_a + switch < cost_b:
+        next_b = cost_a + switch
+    cost_a = next_a + int(fields[0])
+    cost_b = next_b + int(fields[1])
+if cost_a <= cost_b:
+    print(cost_a)
+else:
+    print(cost_b)

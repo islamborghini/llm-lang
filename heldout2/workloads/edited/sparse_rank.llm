@@ -1,0 +1,33 @@
+weights: list[int] = []
+cutoff = 0
+ready = False
+best = 0
+ties = 0
+ranked = 0
+seen = False
+for row in lines(read()):
+    fields = split(row, " ")
+    if not ready:
+        cutoff = int(fields[1])
+        ready = True
+    elif len(weights) == 0:
+        for field in fields:
+            weights.append(int(field))
+    else:
+        score = 0
+        i = 0
+        while i < len(fields):
+            index = int(fields[i])
+            score += weights[index] * int(fields[i + 1])
+            i += 2
+        if score >= cutoff:
+            ranked += 1
+        if not seen or score > best:
+            best = score
+            seen = True
+            ties = 1
+        elif score == best:
+            ties += 1
+print(ranked)
+print(best)
+print(ties)
