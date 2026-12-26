@@ -36,7 +36,7 @@ The exposed before run used five timed samples per workload and fixture size. Th
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Maintenance | 47.98 | 47.37 | 55.64 | 406.47 | 27 → 27 |
 | Flood map | 37.51 | 28.93 | 19.51 | 295.10 | 125,154 → 66 |
-| Trace spans | 75.52 | 46.32 | 59.07 | 361.51 | 800,029 → 29 |
+| Trace spans | 75.52 | 46.32 | 59.06 | 361.51 | 800,029 → 29 |
 | Tariffs | 127.92 | 62.62 | 39.06 | 391.10 | 908,266 → 69 |
 
 Compact line indexes eliminated one allocation per materialized row. The tariffs case fell from 56.56 MB to 14.71 MB peak RSS, with 900,000 indexed shipment rows still going through bounds-checked line access. Borrowed aliases removed nearly all trace-span string allocations. Singleton list capacity reuse removed the recurring flood-map queue allocations. Flood map's peak RSS fell from 24.46 MB to 21.77 MB while peak live requested heap rose from 19.19 MB to 21.02 MB because input backing storage and reusable capacity are retained. The handwritten Rust version uses one-byte grid elements and the language's `int` values use eight bytes. Rust remains faster overall on these four cases by a factor of 1.12.

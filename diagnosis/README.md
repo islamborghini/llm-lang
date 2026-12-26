@@ -123,3 +123,24 @@ The [first sealed test](../heldout/README.md) used revision `6d0114a`. It won th
 - **Trace analysis** borrowed split fields but turned a field back into an owned string as soon as it was assigned to a named local. A short lifetime can produce substantial allocation traffic without a large peak.
 
 The sealed suite compared programs as written, including different library operations and representations. The results do not isolate the compiler from those choices. It became development data the moment its outcomes informed additional changes. Subsequent measurements on these four tasks are regression measurements.
+
+## Replaying the exposed programs
+
+The second compiler revision is [ebd5ab3](https://github.com/islamborghini/llm-lang/commit/ebd5ab3). The [paired profile](../profiling/results/exposed-after.json) records checkout `73615d4`, whose only change since that revision was to the README. All three compiler file hashes match. Each row below compares the same initial program compiled at `6d0114a` and `ebd5ab3` with the same handwritten Rust as before. Wall times are medians of seven rounds with regular-file stdin and the macOS timing wrapper. Compare within this table because the original blind runner used a different timer.
+
+| Large task | Wall ms, first → second | Rust ms | Instructions, millions | Allocations + resizes | Peak RSS, decimal MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Maintenance | 47.98 → 47.37 | 55.64 | 457 → 457 | 27 → 27 | 24.0 → 24.0 |
+| Flood map | 37.51 → 28.93 | 19.51 | 285 → 199 | 125,154 → 66 | 24.5 → 21.8 |
+| Trace spans | 75.52 → 46.32 | 59.06 | 721 → 376 | 800,029 → 29 | 22.3 → 22.3 |
+| Tariffs | 127.92 → 62.62 | 39.06 | 1,331 → 466 | 908,266 → 69 | 56.6 → 14.7 |
+
+All three allocator runs agreed on the counts. The revised compiler ran **1.45× as fast as the first freeze** on these four known cases, using the geometric mean of the median ratios. It beat Rust on two tasks and reached 0.89× Rust's speed overall. Maintenance provides a useful control because it already iterated over slices directly.
+
+### Why memory moves differently in each program
+
+- **Trace spans** now keeps a read-only local such as `event = fields[1]` as a borrowed slice. Eliminating 800,000 short-lived strings put the call count level with Rust. The input still dominates peak live storage at 16.8 MB. This explains why the instruction count nearly halved while peak RSS barely moved.
+- **Tariffs** keeps one string and an array of line starts. The 908,193 offsets occupy 7.27 MB at eight bytes each before spare capacity. The new representation trades those offsets for constant-time access to an arbitrary row. Read-only uses of just `len` can count lines without an index. Mutable lists retain independent strings. Peak requested live heap fell from 38.3 to 16.9 MB. Rust uses 8.5 MB because its sequential traversal needs no row index. It also uses a library search over the thresholds. The revised program still retires 466 million instructions versus Rust's 334 million.
+- **Flood map** reuses storage across one-element list assignments in a loop. The compiler evaluates the new element before clearing the list so that reading the previous value remains valid. Cumulative requested bytes fell from 58.8 to 42.0 MB, yet **peak requested live heap rose from 19.2 to 21.0 MB**. The index keeps the original input buffer alive and the queue retains capacity. Both can overlap the large grid. The combined run cannot apportion the increase between them. Rust needed 6.6 MB at peak. A byte grid could save about 8.25 MB of cell payload here, but ordinary `list[int]` must still accept any signed 64-bit value.
+
+The [measurement notes](../profiling/measurement.md#exposed-regression-cases) distinguish OS resident memory from requested heap sizes. These results show why reducing the number of allocations alone is a poor target for memory usage.
