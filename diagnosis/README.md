@@ -164,3 +164,28 @@ The production task illustrates three different meanings of efficiency.
 - **Execution.** The program computed the minimum cost across 1.1 million batches in 36.54 ms versus 46.32 ms for Rust. Its two state variables use constant space, but both programs read the full input.
 - **Build and run.** Median native build time was 341.25 ms versus 199.62 ms for Rust. The build difference of 141.63 ms divided by a saving of 9.78 ms per large execution gives about 15 runs to recover that extra build time. This estimate combines separate medians and assumes reuse of the binary. Running `./llm run` repeatedly pays to recompile every time.
 - **Editing.** Breaking ties by switch count changed 135 tokens in [llm-lang](../heldout2/workloads/edited/production_plan.llm), 116 in [Python](../heldout2/workloads/edited/production_plan.py) and 155 in Rust. Python can take the minimum of pairs. The llm-lang program spells out the comparisons and updates each scalar separately. This edit accounted for 19 of the 37 extra changed tokens versus Python across the final suite. All four edits together changed 212 tokens in llm-lang, 175 in Python and 277 in Rust. These differences do not establish a reduction in model usage or editing time.
+
+## Why two fresh tasks lost to Rust
+
+A [separate profile after reveal](../profiling/results/exposed2.json) uses the same source digests and compiler bytes as the final comparison. It adds instruction and Rust allocator counters to diagnose the result. Each row shows the final compiler followed by handwritten Rust. The allocator builds ran separately from the five timed rounds. The program source controls below are diagnostic rewrites and do not enter the blind scores.
+
+| Initial large program | Retired instructions, millions | Allocation + resize calls | Peak requested live heap, MB |
+| --- | ---: | ---: | ---: |
+| Production planning | 328 / 405 | 26 / 26 | 8.40 / 8.40 |
+| Parcel routing | 2,035 / 216 | 3,560,472 / 58 | 14.16 / 14.17 |
+| Template expansion | 843 / 852 | 4,040 / 29 | 34.00 / 33.77 |
+| Sparse scoring | 2,897 / 664 | 1,906,810 / 39 | 33.71 / 33.60 |
+
+### Parcel routing
+
+The [submitted program](../heldout2/workloads/initial/parcel_prefix.llm) finds the longest matching digit prefix using a tree. Each `int(row[i])` asks for a Unicode character by index, converts that character to an owned string and parses it back into a number. The helper `llc_char` starts from an end of the string on every call. Repeated forward indexing can be quadratic in string length. Here the inputs are at most twelve digits long, so the millions of short operations matter even with a small bound.
+
+The [locked input](../heldout2/datasets.py) predicts the allocation count. Sum the lengths of the 18,000 rule prefixes. For each of the 650,000 addresses, count digits up to and including the first digit that leaves the tree, or all digits if the path exists. This gives **3,560,413 digit visits**. The [direct iteration control](../profiling/controls/parcel_prefix.llm) eliminated exactly **3,560,413 calls**, leaving 59. The compiler can now borrow one Unicode character slice at a time. The [control profile](../profiling/controls/parcel_prefix.json) shows only one byte of difference in peak live heap. That is consistent with repeatedly allocating a transient one-byte string.
+
+The rewrite passed all six initial fixtures and cut source length from 275 to 271 tokens. In the two profiler runs median time went from 177.09 to 63.04 ms, against 54.44 and 54.91 ms for Rust. Both traversal and allocation changed together, so attributing the entire gain to the allocator would overstate the evidence. Direct iteration still parses a string for each digit. The Rust implementation subtracts the byte value for zero.
+
+### Sparse scoring
+
+The [submitted program](../heldout2/workloads/initial/sparse_rank.llm) asks for the length of each split list and reads positions that vary at runtime. This prevents the compiler's small fixed-field optimization. The generated `ll_split_into` reuses the vector, copies into existing string slots and truncates it on shorter rows. Truncation drops each surplus string and releases its storage. Wider rows then allocate fresh strings even when the vector has spare capacity.
+
+The large fixture contains **5,274,024 fields** including the header and weight row. Starting with a previous width of zero, sum only positive increases in field count over consecutive lines. That predicts **1,648,446** new nonempty strings, accounting for all but ten of the **1,648,456** observed allocation calls. The separate **258,354** resize calls also contribute to the total. These counts explain how a program can spend most of its extra work on short-lived data while its peak live heap stays within 0.4% of Rust's.
