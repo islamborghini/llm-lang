@@ -42,9 +42,17 @@ warn 2
 
 ## Language
 
-The language has typed functions, control flow, scalar values, homogeneous lists, and string-to-integer dictionaries. Variables keep their first assigned type. Updates such as `+=` are supported. The `int` type is signed 64-bit, and arithmetic wraps on overflow. Integer `//` rounds toward negative infinity, `%` uses the divisor's sign for a nonzero remainder, and division by zero fails at runtime. Built-ins cover stdin, string processing, and printing. Python imports, classes, comprehensions, and Python library calls are outside the language. See the [language guide](docs/guide.md) and the [compact agent reference](docs/agent.md).
+The language has typed functions, control flow, scalar values, homogeneous lists, [string sets](docs/sets.md), and string-to-integer dictionaries. Variables keep their first assigned type. Updates such as `+=` are supported. The `int` type is signed 64-bit, and arithmetic wraps on overflow. Integer `//` rounds toward negative infinity, `%` uses the divisor's sign for a nonzero remainder, and division by zero fails at runtime. Built-ins cover stdin, string processing, and printing. Python imports, classes, comprehensions, and Python library calls are outside the language. See the [language guide](docs/guide.md) and the [compact agent reference](docs/agent.md).
 
 ## Evaluation
+
+The [performance diagnosis](diagnosis/README.md) traces source edits, compiler startup, input delivery, CPU instructions and heap allocations. The [profiling notes](profiling/measurement.md) explain how to reproduce the measurements and which builds include allocator instrumentation.
+
+### Held-out workloads
+
+The [first sealed evaluation](heldout/README.md) tested revision `6d0114a` on four tasks and their follow-up edits. All 2,744 invocations produced the expected output. On the four large initial tasks, llm-lang ran 5.80× as fast as CPython and 0.60× as fast as handwritten Rust. Those workloads became regression tests once we used their results to improve the compiler.
+
+### Original writing and editing trial
 
 In one blind trial, an agent per language wrote and revised three stdin/stdout programs. Every language passed all 30 cases across both stages.
 
@@ -56,9 +64,9 @@ In one blind trial, an agent per language wrote and revised three stdin/stdout p
 
 The llm-lang agent received the 795-token language guide separately. These counts measure source and edits under `o200k_base` for one submission per language. Model API usage also includes prompts, reasoning, and output. A separate llm-lang session used the 280-token reference and passed all 30 cases. See the [trial method and raw results](trials/README.md) and the [compact-reference follow-up](trials/README.md#compact-reference-follow-up).
 
-### Runtime benchmarks
+### Archived development benchmarks
 
-Median end-to-end wall time in milliseconds on the large synthetic workloads, measured on an Apple M1 Pro. Timings include process startup and I/O. [Benchmark method and full results](benchmarks/README.md).
+These measurements predate the compiler optimizations. Each cell shows median wall time in milliseconds on an Apple M1 Pro, including process startup and piped I/O. See the [original method and full results](benchmarks/README.md) and the [before and after comparison](diagnosis/README.md#transport-check).
 
 | Workload | llm-lang | CPython | Rust |
 | --- | ---: | ---: | ---: |
