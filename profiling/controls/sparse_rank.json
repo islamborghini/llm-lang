@@ -1,0 +1,938 @@
+{
+  "schema_version": 1,
+  "started_at_utc": "2026-12-26T11:55:15+00:00",
+  "current_revision": "f9c64a019e6f7f683aaf9e94e87f60ca1db15752",
+  "current_compiler_sha256": {
+    "llm": "16cf85e3669cdcf4dd8f7bc4197960e947af64730f0cf56b76f93b53f9f4cee4",
+    "llm_compiler.py": "1f739c17f0bef9e445005cd139d670d847e071c99f147fe5c7649c5b3c983f42",
+    "runtime.rs": "95078ec215d8163062fd8f3c0af2b06ed40b7560fba22c5d074e2dca93e0c824"
+  },
+  "workload_sha256": {
+    "sparse_rank.llm": "f9d0d978e05f06ca20e23db92e5e4d6399d77fc6719d1c9cc0167dbd60bcb73f",
+    "sparse_rank.py": "f8ca73f51dc17ce2cb24557a74a79b43811fd4efcb72afba0e003a9efdca116a",
+    "sparse_rank.rs": "c0bb4e4d9d03f137ef78fb1c633e8544537fa80b1c29e546605068e640c4abf6"
+  },
+  "host": {
+    "platform": "macOS-15.7.4-arm64-arm-64bit",
+    "processor": "Apple M1 Pro",
+    "compiler_python": "3.10.0",
+    "baseline_python": "CPython 3.14.3",
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: aarch64-apple-darwin\nrelease: 1.96.0\nLLVM version: 22.1.2"
+  },
+  "method": {
+    "suite": "exposed2",
+    "seed": 20261226,
+    "stdin": "regular file",
+    "samples": 5,
+    "warmups": 1,
+    "allocator_samples": 3,
+    "rust_flags": [
+      "--edition=2021",
+      "-O"
+    ],
+    "allocation_ratio_limit": null
+  },
+  "baseline_revision": "6d0114ac373331d9ff8dbf34ffc0a93db0a5a9b1",
+  "workloads": {
+    "sparse_rank": {
+      "small": {
+        "input_bytes": 78944,
+        "input_sha256": "ff51c8a80820cb22e79dcb5f803213ba254a03756bde439aa816e4ad85e25537",
+        "expected_stdout": "792\n533956\n",
+        "samples": [
+          {
+            "round": 0,
+            "language": "baseline",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 17524354,
+            "cycles": 7601845,
+            "peak_footprint_bytes": 1016448,
+            "elapsed_ns": 185365291,
+            "stderr": "        0.18 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   6  involuntary context switches\n            17524354  instructions retired\n             7601845  cycles elapsed\n             1016448  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "current",
+            "max_rss_bytes": 1523712,
+            "page_reclaims": 279,
+            "page_faults": 0,
+            "instructions": 17510459,
+            "cycles": 7224143,
+            "peak_footprint_bytes": 1065536,
+            "elapsed_ns": 164263875,
+            "stderr": "        0.15 real         0.00 user         0.00 sys\n             1523712  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 279  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            17510459  instructions retired\n             7224143  cycles elapsed\n             1065536  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 17191738,
+            "cycles": 9390621,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 172956125,
+            "stderr": "        0.16 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  14  involuntary context switches\n            17191738  instructions retired\n             9390621  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "python",
+            "max_rss_bytes": 12222464,
+            "page_reclaims": 1239,
+            "page_faults": 80,
+            "instructions": 199015369,
+            "cycles": 69108405,
+            "peak_footprint_bytes": 7390208,
+            "elapsed_ns": 41198125,
+            "stderr": "        0.03 real         0.02 user         0.00 sys\n            12222464  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1239  page reclaims\n                  80  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  20  voluntary context switches\n                  30  involuntary context switches\n           199015369  instructions retired\n            69108405  cycles elapsed\n             7390208  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "current",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16665559,
+            "cycles": 5649749,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6884584,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   3  involuntary context switches\n            16665559  instructions retired\n             5649749  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16323392,
+            "cycles": 5330115,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 5736541,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   3  involuntary context switches\n            16323392  instructions retired\n             5330115  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "python",
+            "max_rss_bytes": 12025856,
+            "page_reclaims": 1271,
+            "page_faults": 41,
+            "instructions": 191985868,
+            "cycles": 69303788,
+            "peak_footprint_bytes": 7177152,
+            "elapsed_ns": 32890917,
+            "stderr": "        0.02 real         0.02 user         0.00 sys\n            12025856  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1271  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  18  involuntary context switches\n           191985868  instructions retired\n            69303788  cycles elapsed\n             7177152  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "baseline",
+            "max_rss_bytes": 1523712,
+            "page_reclaims": 279,
+            "page_faults": 0,
+            "instructions": 16724717,
+            "cycles": 6076210,
+            "peak_footprint_bytes": 1081984,
+            "elapsed_ns": 7215625,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1523712  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 279  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   6  involuntary context switches\n            16724717  instructions retired\n             6076210  cycles elapsed\n             1081984  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16325851,
+            "cycles": 5510050,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6214625,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   3  involuntary context switches\n            16325851  instructions retired\n             5510050  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "python",
+            "max_rss_bytes": 11927552,
+            "page_reclaims": 1261,
+            "page_faults": 41,
+            "instructions": 191795551,
+            "cycles": 65291233,
+            "peak_footprint_bytes": 7045952,
+            "elapsed_ns": 31450125,
+            "stderr": "        0.02 real         0.02 user         0.00 sys\n            11927552  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1261  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  19  involuntary context switches\n           191795551  instructions retired\n            65291233  cycles elapsed\n             7045952  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "baseline",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16671976,
+            "cycles": 6567317,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 7565666,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   3  involuntary context switches\n            16671976  instructions retired\n             6567317  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "current",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16666913,
+            "cycles": 6097436,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6549584,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   3  involuntary context switches\n            16666913  instructions retired\n             6097436  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "python",
+            "max_rss_bytes": 12075008,
+            "page_reclaims": 1270,
+            "page_faults": 41,
+            "instructions": 191799760,
+            "cycles": 68721950,
+            "peak_footprint_bytes": 7242752,
+            "elapsed_ns": 33009792,
+            "stderr": "        0.02 real         0.02 user         0.00 sys\n            12075008  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1270  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  29  involuntary context switches\n           191799760  instructions retired\n            68721950  cycles elapsed\n             7242752  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "baseline",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16685556,
+            "cycles": 5898023,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6922500,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            16685556  instructions retired\n             5898023  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "current",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16685172,
+            "cycles": 5785687,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6329750,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            16685172  instructions retired\n             5785687  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16329571,
+            "cycles": 5701224,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6401041,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            16329571  instructions retired\n             5701224  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "baseline",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16688875,
+            "cycles": 5932435,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 6694208,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   6  involuntary context switches\n            16688875  instructions retired\n             5932435  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "current",
+            "max_rss_bytes": 1523712,
+            "page_reclaims": 279,
+            "page_faults": 0,
+            "instructions": 16747058,
+            "cycles": 6096398,
+            "peak_footprint_bytes": 1065536,
+            "elapsed_ns": 6786416,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1523712  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 279  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   8  involuntary context switches\n            16747058  instructions retired\n             6096398  cycles elapsed\n             1065536  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16345919,
+            "cycles": 5464854,
+            "peak_footprint_bytes": 1016448,
+            "elapsed_ns": 6184208,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            16345919  instructions retired\n             5464854  cycles elapsed\n             1016448  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "python",
+            "max_rss_bytes": 12337152,
+            "page_reclaims": 1286,
+            "page_faults": 41,
+            "instructions": 192085986,
+            "cycles": 69631943,
+            "peak_footprint_bytes": 7521344,
+            "elapsed_ns": 33821333,
+            "stderr": "        0.03 real         0.02 user         0.00 sys\n            12337152  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1286  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  37  involuntary context switches\n           192085986  instructions retired\n            69631943  cycles elapsed\n             7521344  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "current",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16693888,
+            "cycles": 6241312,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 7482458,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   7  involuntary context switches\n            16693888  instructions retired\n             6241312  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "rust",
+            "max_rss_bytes": 1441792,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16331993,
+            "cycles": 6094726,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 7207708,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1441792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 274  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   5  involuntary context switches\n            16331993  instructions retired\n             6094726  cycles elapsed\n             1000000  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "python",
+            "max_rss_bytes": 12484608,
+            "page_reclaims": 1295,
+            "page_faults": 41,
+            "instructions": 192698707,
+            "cycles": 72371454,
+            "peak_footprint_bytes": 7668800,
+            "elapsed_ns": 36741791,
+            "stderr": "        0.03 real         0.02 user         0.00 sys\n            12484608  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                1295  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  69  involuntary context switches\n           192698707  instructions retired\n            72371454  cycles elapsed\n             7668800  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "baseline",
+            "max_rss_bytes": 1458176,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16672380,
+            "cycles": 5903398,
+            "peak_footprint_bytes": 1000000,
+            "elapsed_ns": 7428834,
+            "stderr": "        0.00 real         0.00 user         0.00 sys\n             1458176  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                 275  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                   4  involuntary context switches\n            16672380  instructions retired\n             5903398  cycles elapsed\n             1000000  peak memory footprint\n"
+          }
+        ],
+        "allocations": [
+          {
+            "round": 1,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          },
+          {
+            "round": 1,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          },
+          {
+            "round": 1,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 141540,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 141540 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 141540,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 141540 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 141540,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 141540 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 16,
+            "dealloc_calls": 2,
+            "requested_bytes": 273060,
+            "peak_live_bytes": 140452,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 16 2 273060 140452 9956\n"
+          }
+        ],
+        "median": {
+          "baseline": {
+            "max_rss_bytes": 1458176,
+            "peak_footprint_bytes": 1000000,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16685556,
+            "cycles": 5932435,
+            "elapsed_ns": 7215625
+          },
+          "current": {
+            "max_rss_bytes": 1458176,
+            "peak_footprint_bytes": 1000000,
+            "page_reclaims": 275,
+            "page_faults": 0,
+            "instructions": 16685172,
+            "cycles": 6096398,
+            "elapsed_ns": 6786416
+          },
+          "rust": {
+            "max_rss_bytes": 1441792,
+            "peak_footprint_bytes": 1000000,
+            "page_reclaims": 274,
+            "page_faults": 0,
+            "instructions": 16329571,
+            "cycles": 5510050,
+            "elapsed_ns": 6214625
+          },
+          "python": {
+            "max_rss_bytes": 12075008,
+            "peak_footprint_bytes": 7242752,
+            "page_reclaims": 1271,
+            "page_faults": 41,
+            "instructions": 191985868,
+            "cycles": 69303788,
+            "elapsed_ns": 33009792
+          }
+        }
+      },
+      "large": {
+        "input_bytes": 21343732,
+        "input_sha256": "4bc73863f0c3854ca2a3c4f823392edeac6a30a797b1ea8abc3d1b6a610f272b",
+        "expected_stdout": "166989\n809114\n",
+        "samples": [
+          {
+            "round": 0,
+            "language": "current",
+            "max_rss_bytes": 31277056,
+            "page_reclaims": 2095,
+            "page_faults": 0,
+            "instructions": 731377781,
+            "cycles": 240014442,
+            "peak_footprint_bytes": 22381184,
+            "elapsed_ns": 103536917,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            31277056  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2095  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  45  involuntary context switches\n           731377781  instructions retired\n           240014442  cycles elapsed\n            22381184  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "rust",
+            "max_rss_bytes": 39649280,
+            "page_reclaims": 2606,
+            "page_faults": 0,
+            "instructions": 663584202,
+            "cycles": 198621528,
+            "peak_footprint_bytes": 30884672,
+            "elapsed_ns": 86668208,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            39649280  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2606  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  40  involuntary context switches\n           663584202  instructions retired\n           198621528  cycles elapsed\n            30884672  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "python",
+            "max_rss_bytes": 93700096,
+            "page_reclaims": 6253,
+            "page_faults": 41,
+            "instructions": 9296630644,
+            "cycles": 1970697274,
+            "peak_footprint_bytes": 67159104,
+            "elapsed_ns": 815584042,
+            "stderr": "        0.81 real         0.78 user         0.02 sys\n            93700096  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6253  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 376  involuntary context switches\n          9296630644  instructions retired\n          1970697274  cycles elapsed\n            67159104  peak memory footprint\n"
+          },
+          {
+            "round": 0,
+            "language": "baseline",
+            "max_rss_bytes": 31277056,
+            "page_reclaims": 2095,
+            "page_faults": 0,
+            "instructions": 730818635,
+            "cycles": 240683132,
+            "peak_footprint_bytes": 22397632,
+            "elapsed_ns": 104373042,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            31277056  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2095  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  39  involuntary context switches\n           730818635  instructions retired\n           240683132  cycles elapsed\n            22397632  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "rust",
+            "max_rss_bytes": 31211520,
+            "page_reclaims": 2090,
+            "page_faults": 0,
+            "instructions": 661767373,
+            "cycles": 197920490,
+            "peak_footprint_bytes": 22397568,
+            "elapsed_ns": 86747625,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            31211520  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2090  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  34  involuntary context switches\n           661767373  instructions retired\n           197920490  cycles elapsed\n            22397568  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "python",
+            "max_rss_bytes": 93667328,
+            "page_reclaims": 6250,
+            "page_faults": 41,
+            "instructions": 9286215797,
+            "cycles": 1960443194,
+            "peak_footprint_bytes": 67028032,
+            "elapsed_ns": 811348584,
+            "stderr": "        0.80 real         0.78 user         0.02 sys\n            93667328  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6250  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 249  involuntary context switches\n          9286215797  instructions retired\n          1960443194  cycles elapsed\n            67028032  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "baseline",
+            "max_rss_bytes": 39616512,
+            "page_reclaims": 2604,
+            "page_faults": 0,
+            "instructions": 732156819,
+            "cycles": 240550943,
+            "peak_footprint_bytes": 30737088,
+            "elapsed_ns": 103925333,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            39616512  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2604  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  28  involuntary context switches\n           732156819  instructions retired\n           240550943  cycles elapsed\n            30737088  peak memory footprint\n"
+          },
+          {
+            "round": 1,
+            "language": "current",
+            "max_rss_bytes": 31227904,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 730589951,
+            "cycles": 238941414,
+            "peak_footprint_bytes": 22332032,
+            "elapsed_ns": 102906792,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            31227904  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2092  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  23  involuntary context switches\n           730589951  instructions retired\n           238941414  cycles elapsed\n            22332032  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "python",
+            "max_rss_bytes": 93667328,
+            "page_reclaims": 6252,
+            "page_faults": 41,
+            "instructions": 9294610956,
+            "cycles": 1950286220,
+            "peak_footprint_bytes": 67011584,
+            "elapsed_ns": 805969000,
+            "stderr": "        0.80 real         0.77 user         0.01 sys\n            93667328  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6252  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 199  involuntary context switches\n          9294610956  instructions retired\n          1950286220  cycles elapsed\n            67011584  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "baseline",
+            "max_rss_bytes": 31227904,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 730725835,
+            "cycles": 240854693,
+            "peak_footprint_bytes": 22332032,
+            "elapsed_ns": 104330291,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            31227904  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2092  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  35  involuntary context switches\n           730725835  instructions retired\n           240854693  cycles elapsed\n            22332032  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "current",
+            "max_rss_bytes": 31162368,
+            "page_reclaims": 2088,
+            "page_faults": 0,
+            "instructions": 731472780,
+            "cycles": 242006995,
+            "peak_footprint_bytes": 22332032,
+            "elapsed_ns": 104685625,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            31162368  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2088  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  27  involuntary context switches\n           731472780  instructions retired\n           242006995  cycles elapsed\n            22332032  peak memory footprint\n"
+          },
+          {
+            "round": 2,
+            "language": "rust",
+            "max_rss_bytes": 39649280,
+            "page_reclaims": 2606,
+            "page_faults": 0,
+            "instructions": 663698021,
+            "cycles": 198967008,
+            "peak_footprint_bytes": 30851776,
+            "elapsed_ns": 87763334,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            39649280  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2606  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  26  involuntary context switches\n           663698021  instructions retired\n           198967008  cycles elapsed\n            30851776  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "baseline",
+            "max_rss_bytes": 31227904,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 731496019,
+            "cycles": 242218194,
+            "peak_footprint_bytes": 22332032,
+            "elapsed_ns": 104337208,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            31227904  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2092  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  28  involuntary context switches\n           731496019  instructions retired\n           242218194  cycles elapsed\n            22332032  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "current",
+            "max_rss_bytes": 31277056,
+            "page_reclaims": 2095,
+            "page_faults": 0,
+            "instructions": 731635752,
+            "cycles": 241393816,
+            "peak_footprint_bytes": 22397632,
+            "elapsed_ns": 104473167,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            31277056  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2095  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  31  involuntary context switches\n           731635752  instructions retired\n           241393816  cycles elapsed\n            22397632  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "rust",
+            "max_rss_bytes": 31195136,
+            "page_reclaims": 2090,
+            "page_faults": 0,
+            "instructions": 662502868,
+            "cycles": 198316522,
+            "peak_footprint_bytes": 22397632,
+            "elapsed_ns": 86783708,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            31195136  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2090  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  27  involuntary context switches\n           662502868  instructions retired\n           198316522  cycles elapsed\n            22397632  peak memory footprint\n"
+          },
+          {
+            "round": 3,
+            "language": "python",
+            "max_rss_bytes": 93716480,
+            "page_reclaims": 6254,
+            "page_faults": 41,
+            "instructions": 9294411281,
+            "cycles": 1977922052,
+            "peak_footprint_bytes": 67027968,
+            "elapsed_ns": 817935583,
+            "stderr": "        0.81 real         0.78 user         0.02 sys\n            93716480  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6254  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 272  involuntary context switches\n          9294411281  instructions retired\n          1977922052  cycles elapsed\n            67027968  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "current",
+            "max_rss_bytes": 39616512,
+            "page_reclaims": 2604,
+            "page_faults": 0,
+            "instructions": 732719574,
+            "cycles": 241525039,
+            "peak_footprint_bytes": 30786240,
+            "elapsed_ns": 105151125,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            39616512  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2604  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  35  involuntary context switches\n           732719574  instructions retired\n           241525039  cycles elapsed\n            30786240  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "rust",
+            "max_rss_bytes": 31211520,
+            "page_reclaims": 2091,
+            "page_faults": 0,
+            "instructions": 662474964,
+            "cycles": 199218585,
+            "peak_footprint_bytes": 22414016,
+            "elapsed_ns": 87519083,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            31211520  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2091  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  30  involuntary context switches\n           662474964  instructions retired\n           199218585  cycles elapsed\n            22414016  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "python",
+            "max_rss_bytes": 93650944,
+            "page_reclaims": 6250,
+            "page_faults": 41,
+            "instructions": 9295442452,
+            "cycles": 1963194834,
+            "peak_footprint_bytes": 67142912,
+            "elapsed_ns": 811920125,
+            "stderr": "        0.80 real         0.78 user         0.02 sys\n            93650944  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6250  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 232  involuntary context switches\n          9295442452  instructions retired\n          1963194834  cycles elapsed\n            67142912  peak memory footprint\n"
+          },
+          {
+            "round": 4,
+            "language": "baseline",
+            "max_rss_bytes": 31277056,
+            "page_reclaims": 2095,
+            "page_faults": 0,
+            "instructions": 731181096,
+            "cycles": 240232259,
+            "peak_footprint_bytes": 22397632,
+            "elapsed_ns": 103688666,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            31277056  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2095  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  27  involuntary context switches\n           731181096  instructions retired\n           240232259  cycles elapsed\n            22397632  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "rust",
+            "max_rss_bytes": 39600128,
+            "page_reclaims": 2603,
+            "page_faults": 0,
+            "instructions": 663808902,
+            "cycles": 198858778,
+            "peak_footprint_bytes": 30802624,
+            "elapsed_ns": 87174791,
+            "stderr": "        0.08 real         0.07 user         0.00 sys\n            39600128  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2603  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  23  involuntary context switches\n           663808902  instructions retired\n           198858778  cycles elapsed\n            30802624  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "python",
+            "max_rss_bytes": 93716480,
+            "page_reclaims": 6255,
+            "page_faults": 41,
+            "instructions": 9287909763,
+            "cycles": 1949795446,
+            "peak_footprint_bytes": 67044416,
+            "elapsed_ns": 807372500,
+            "stderr": "        0.80 real         0.77 user         0.02 sys\n            93716480  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                6255  page reclaims\n                  41  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 217  involuntary context switches\n          9287909763  instructions retired\n          1949795446  cycles elapsed\n            67044416  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "baseline",
+            "max_rss_bytes": 31211520,
+            "page_reclaims": 2091,
+            "page_faults": 0,
+            "instructions": 730597758,
+            "cycles": 240098913,
+            "peak_footprint_bytes": 22397632,
+            "elapsed_ns": 103767209,
+            "stderr": "        0.09 real         0.09 user         0.00 sys\n            31211520  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2091  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  22  involuntary context switches\n           730597758  instructions retired\n           240098913  cycles elapsed\n            22397632  peak memory footprint\n"
+          },
+          {
+            "round": 5,
+            "language": "current",
+            "max_rss_bytes": 31227904,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 730687455,
+            "cycles": 240323888,
+            "peak_footprint_bytes": 22332032,
+            "elapsed_ns": 104207583,
+            "stderr": "        0.10 real         0.09 user         0.00 sys\n            31227904  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2092  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  26  involuntary context switches\n           730687455  instructions retired\n           240323888  cycles elapsed\n            22332032  peak memory footprint\n"
+          }
+        ],
+        "allocations": [
+          {
+            "round": 1,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 1,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33597156,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33597156 9956\n"
+          },
+          {
+            "round": 1,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33597156,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33597156 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 2,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "baseline",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "current",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33596068,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33596068 9956\n"
+          },
+          {
+            "round": 3,
+            "language": "rust",
+            "alloc_calls": 9,
+            "realloc_calls": 30,
+            "dealloc_calls": 2,
+            "requested_bytes": 67184292,
+            "peak_live_bytes": 33597156,
+            "final_live_bytes": 9956,
+            "stderr": "llm-allocator 9 30 2 67184292 33597156 9956\n"
+          }
+        ],
+        "median": {
+          "baseline": {
+            "max_rss_bytes": 31227904,
+            "peak_footprint_bytes": 22397632,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 731181096,
+            "cycles": 240550943,
+            "elapsed_ns": 103925333
+          },
+          "current": {
+            "max_rss_bytes": 31227904,
+            "peak_footprint_bytes": 22332032,
+            "page_reclaims": 2092,
+            "page_faults": 0,
+            "instructions": 731472780,
+            "cycles": 241393816,
+            "elapsed_ns": 104473167
+          },
+          "rust": {
+            "max_rss_bytes": 31211520,
+            "peak_footprint_bytes": 22414016,
+            "page_reclaims": 2091,
+            "page_faults": 0,
+            "instructions": 662502868,
+            "cycles": 198858778,
+            "elapsed_ns": 87174791
+          },
+          "python": {
+            "max_rss_bytes": 93667328,
+            "peak_footprint_bytes": 67028032,
+            "page_reclaims": 6252,
+            "page_faults": 41,
+            "instructions": 9294411281,
+            "cycles": 1960443194,
+            "elapsed_ns": 811348584
+          }
+        }
+      }
+    }
+  },
+  "source_only_control": {
+    "label": "Direct split iteration loads weights and scores pairs without a named materialized list outside the header.",
+    "original_source_sha256": "ee480f47557a73daf8cd85c589efbada12d7f5aebfb5e8e23fb1092cfcc217f1",
+    "matched_fixtures": {
+      "empty": {
+        "input_sha256": "d603d75b5394b3c9d499f26954b4f67bb1e857ffd01a858bf0be9dfe0b6f7e80",
+        "stdout_sha256": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262"
+      },
+      "negative-tie": {
+        "input_sha256": "e6e4cadcc849636e98e60534e7a427d83de5361c58b85a057511152d4c28f3b1",
+        "stdout_sha256": "7b8e8b177d088ae7d3ac6ee94a40be74d23506585f10e601535fddc58dbd491f"
+      },
+      "all-zero": {
+        "input_sha256": "9b919c74a037f83cb21c060f5c10a2f5e26ff780428ee897a6b7a7206bd38184",
+        "stdout_sha256": "0c2b7cd08e232a460db2c76518a940d33812083554b9b7156b7e3adbbccdd013"
+      },
+      "wide-integer-tie": {
+        "input_sha256": "bd197a025a49c7d0d49778d595c7bba4dc81eb7c58c2960d2e2b1cccfe5bf216",
+        "stdout_sha256": "31f44ba3a6ee13a62193ac321933d22d29a3eae6e15808bac7d4a8b11df1aa29"
+      },
+      "small": {
+        "input_sha256": "ff51c8a80820cb22e79dcb5f803213ba254a03756bde439aa816e4ad85e25537",
+        "stdout_sha256": "34dd7ba0944f534f79ef066974403c403a5b74a5876f1d59e4ae407558790806"
+      },
+      "large": {
+        "input_sha256": "4bc73863f0c3854ca2a3c4f823392edeac6a30a797b1ea8abc3d1b6a610f272b",
+        "stdout_sha256": "3abb767b82dfa2bdcc1eab16d2f54ad9da623cccf18911fec1b1a4aec03a998c"
+      }
+    }
+  }
+}

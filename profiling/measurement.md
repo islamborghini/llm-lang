@@ -63,3 +63,17 @@ cp profiling/controls/parcel_prefix.llm "$parcel_control/repo/heldout2/workloads
 python3 "$parcel_control/repo/profiling/run.py" --suite exposed2 --baseline 6d0114a \
     --scaling --repeats 5 --workload parcel_prefix --output "$parcel_control/control.json"
 ```
+
+### Sparse rank source control
+
+The [control source](controls/sparse_rank.llm) reads weights and scores index-value pairs by iterating over split fields directly. Only the header keeps a named field list. The dangling-index error path still checks the weight index before raising the missing-value bounds error. Both programs matched all six locked initial fixtures and produced the same diagnostics on four malformed inputs.
+
+The [control profile](controls/sparse_rank.json) includes both sizes, fixture hashes, and five timed samples per workload size and implementation after one warmup. On the same frozen compiler, the large-case median fell from 267.85 ms to 104.47 ms, retired instructions from 2.90 billion to 731 million, and combined allocation and reallocation calls from 1,906,810 to 39. Peak live requested heap fell from 33.71 MB to 33.60 MB. Rust took 87.17 ms and made 39 allocator calls in the control run. The source comparison uses separate post-reveal runs.
+
+```sh
+sparse_control=$(mktemp -d)
+git clone --quiet --local . "$sparse_control/repo"
+cp profiling/controls/sparse_rank.llm "$sparse_control/repo/heldout2/workloads/initial/sparse_rank.llm"
+python3 "$sparse_control/repo/profiling/run.py" --suite exposed2 --baseline 6d0114a \
+    --scaling --repeats 5 --workload sparse_rank --output "$sparse_control/control.json"
+```
